@@ -4,7 +4,7 @@
 
 ## v1.8.3 — 2026-12-20
 
-- **调整**：模块包名改为 `com.kugou.lite.DeepSeek`（原 `com.kugoulite.module`）
+- **调整**：模块包名改为 `com.kugou.lite.DeepSeek`
   - `applicationId` / `namespace` / Java 包目录 / `META-INF/xposed/java_init.list` 入口全部同步
 - versionCode 28
 
