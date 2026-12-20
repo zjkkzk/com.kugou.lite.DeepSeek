@@ -10,15 +10,15 @@ if (ksFile.exists()) ksFile.inputStream().use { ksProps.load(it) }
 val hasReleaseKey = ksProps.getProperty("storeFile") != null
 
 android {
-    namespace = "com.kugoulite.module"
+    namespace = "com.kugou.lite.DeepSeek"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.kugoulite.module"
+        applicationId = "com.kugou.lite.DeepSeek"
         minSdk = 26
         targetSdk = 35
-        versionCode = 27
-        versionName = "1.8.2"
+        versionCode = 28
+        versionName = "1.8.3"
     }
 
     signingConfigs {

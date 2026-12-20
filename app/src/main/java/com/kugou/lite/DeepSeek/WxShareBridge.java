@@ -1,4 +1,4 @@
-package com.kugoulite.module;
+package com.kugou.lite.DeepSeek;
 
 import android.content.ContentResolver;
 import android.content.ContentValues;

@@ -18,9 +18,9 @@
 ## 简介
 
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
-- 模块包名：`com.kugoulite.module` · 入口：`com.kugoulite.module.MainHook` · 纯 Java 无 native
+- 模块包名：`com.kugou.lite.DeepSeek` · 入口：`com.kugou.lite.DeepSeek.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.8.2**（versionCode 27）
+- 当前版本：**v1.8.3**（versionCode 28）
 - 固定签名：仓库内置 `kugoulite-module.p12` + `keystore.properties`（CN=KuGouLiteModule，V2）
 
 ## 功能一览
@@ -286,7 +286,7 @@ URL 六种提取全做：`WXWebpageObject.webpageUrl` / `WXMusicObject.musicUrl`
 ## 目录
 
 ```
-app/src/main/java/com/kugoulite/module/
+app/src/main/java/com/kugou/lite/DeepSeek/
   MainHook.java        入口（onPackageLoaded → install）
   SignatureBypass.java 过签全部 hook
   AdBlock.java         去广告规则表

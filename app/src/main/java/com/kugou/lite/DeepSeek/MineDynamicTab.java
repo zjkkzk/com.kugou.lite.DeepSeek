@@ -1,4 +1,4 @@
-package com.kugoulite.module;
+package com.kugou.lite.DeepSeek;
 
 import android.os.Bundle;
 import android.util.Log;

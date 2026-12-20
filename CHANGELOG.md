@@ -1,6 +1,12 @@
 # 更新日志
 
-> 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugoulite.module`
+> 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
+
+## v1.8.3 — 2026-12-20
+
+- **调整**：模块包名改为 `com.kugou.lite.DeepSeek`（原 `com.kugoulite.module`）
+  - `applicationId` / `namespace` / Java 包目录 / `META-INF/xposed/java_init.list` 入口全部同步
+- versionCode 28
 
 ## v1.8.2 — 2026-12-20
 
