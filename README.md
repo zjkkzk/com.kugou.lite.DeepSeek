@@ -2,7 +2,7 @@
 
 LSPosed / libxposed API 102 模块，目标 `com.kugou.android.lite`（酷狗概念版）。
 
-目标 5.3.4 / versionCode 11640（结构与 5.3.21 一致）。当前版本 v1.4.0：过签 / 去广告 / 自动领取 / 下载解密 / AI 歌曲下载解除 / 去我的页赚钱入口 / 启动加速 / 去引导 / 精简设置页 / 我的页去福利与活动·会员中心 / 去免字。
+目标 5.3.4 / versionCode 11640（结构与 5.3.21 一致）。当前版本 v1.5.0：过签 / 去广告 / 自动领取 / 下载解密 / AI 歌曲下载解除 / 去我的页赚钱入口 / 启动加速 / 去引导 / 精简设置页 / 我的页去福利与活动·会员中心 / 去免字。
 
 ## 过签做了什么
 
@@ -119,16 +119,17 @@ hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` a
 **ABOUT「关于酷狗概念版」保留**。
 （5.3.4 设置页仍用 `res/ab/t.xml`，与 5.3.1 同一份 key 体系）
 
-## 我的页去「福利与活动 / 会员中心」+ 去「免」字 + 去一年卡邀好友 + 去白卡底（v1.4.0 ~ v1.4.3）
+## 我的页去「福利与活动 / 会员中心」+ 去「免」字 + 去一年卡邀好友（v1.4.0 ~ v1.5.0）
 
 `MineTrim.java`：我的页头部 `res/z/af0.xml`（资源名 aez，被 kg_mine_main_fragment=abu.xml include）
 - `0x7f0a3378`（60dp 行：「福利与活动」|「会员中心」）→ `setVisibility(GONE)`
-- `0x7f0a3379`（卡片外壳，MineMainFragment 字段 `K` 持有，**不置 GONE**）：3 个 ViewStub 子项全部 GONE、LayoutParams height=0 + 清上下 margin（10dp/14.5dp）→ 外壳 `wrap_content` 自然塌到 0
-- `0x7f0a3377` userMainLayout_bg_wrapper（HomeCardConstraintLayout，字段 `G`，头像昵称区白色卡片底框）→ **GONE** + `setCardBackgroundEnabled(false)`（v1.4.3 定案：白卡整块去掉，头像昵称直接贴页面背景；另 hook `HomeCardConstraintLayout.o(I)` 对 sBgRef 把 2→0 兜底）
+- `0x7f0a3379`（卡片外壳，字段 `K`，**不置 GONE、不动它的 LayoutParams**）：只把它的子 View（3 个 ViewStub）全部 GONE，wrap_content 自然塌到 0；margin（10dp / 14.5dp）保留 —— v1.4.0~1.4.3 曾把 3379 height=0 + 清 margin，导致 3377 卡片底边被拉上来把头像底部裁平（误伤），v1.5.0 已恢复官方
+- `0x7f0a3377` userMainLayout_bg_wrapper（HomeCardConstraintLayout，字段 `G`）→ **v1.5.0 恢复官方设置**：不 GONE、不改 `o(I)`、不关 `cardBackgroundEnabled`（v1.4.1~1.4.3 的改动全撤）
 - `0x7f0a33cf` user_invite_friend_new_ui_container（「1年卡 邀好友送VIP」浮层，字段 `H`）→ GONE
 - `0x7f0a33d0` user_invite_friend_win_vip（「邀请好友送VIP」文字）/ `0x7f0a33d1` user_invite_friend_win_vip_new（浮层文字）→ GONE
 - hook `MineMainFragment.onViewCreated` / `onResume` / `onFragmentResume` / `Ne()` after（`Ne()` 是头样式刷新：按 `F=getMyNewStyle()` 设 G 显隐 + `o(2)`、H 显隐、文字显隐，必须盖在它后面）
 - 不动二级 tab「音乐 / AI作品 / 社区」（v1.3.5 裁 `T9()/B5()` 会导致我的页 tab+内容空白，已弃）
+- 5.3.21 对照：5.3.21 的 `Ne()` 是 `o(0)`（skin_mypage_cardbg_five 全圆角卡），5.3.4 官方改成 `o(2)`（img_homepage_cardbig_five_new_white 带右上豁口）；5.3.21 那版还把福利行/一年卡 gone
 
 `NoFreeEntry.java`：`ListenFreeEntry` 免字入口四个开关恒 false
 - `ListenFreeEntry.q()Z`（static 桥）
