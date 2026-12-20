@@ -216,15 +216,19 @@ public final class MineTrim {
             }
         }
 
-        // B1) 头像昵称区卡片底框（HomeCardConstraintLayout，字段 G）：v1.4.2 恢复显示，只改成圆角卡 o(0)
+        // B1) 头像昵称区白色卡片底框（HomeCardConstraintLayout，字段 G）→ 整块 GONE（老板定案A：不要白卡）
         View bg = root.findViewById(ID_BG_WRAPPER);
         if (bg != null) {
             sBgRef = bg;
+            if (bg.getVisibility() != View.GONE) {
+                bg.setVisibility(View.GONE);
+                changed = true;
+            }
             try {
-                Method m = bg.getClass().getMethod("o", int.class);
-                m.invoke(bg, 0);
+                Method m = bg.getClass().getMethod("setCardBackgroundEnabled", boolean.class);
+                m.invoke(bg, false);
             } catch (Throwable t) {
-                log("minetrim bg o(0) failed: " + t);
+                // ignore
             }
         }
 
