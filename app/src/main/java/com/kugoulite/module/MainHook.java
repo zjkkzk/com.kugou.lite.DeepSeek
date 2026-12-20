@@ -48,5 +48,15 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "VipAutoClaim install failed", t);
         }
+        try {
+            DownloadDecrypt.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "DownloadDecrypt install failed", t);
+        }
+        try {
+            AiUnlock.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "AiUnlock install failed", t);
+        }
     }
 }

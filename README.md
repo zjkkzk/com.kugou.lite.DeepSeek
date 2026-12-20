@@ -53,6 +53,31 @@ MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 签名不手写：每次请求前反射 `y.d(map, body)`，app 自己签，UA/Cookie 照 5.3.21 那套拼。
 日志：`vip claim receive: status=.. code=.. msg=..` / `vip claim upgrade: ...`
 
+## 下载解密（v1.3.0 起）
+
+`DownloadDecrypt.java`：沿用 5.3.21 实机通过的两点，5.3.4 重新核过坐标。
+
+1. `DownloadOption.h(String,int,boolean)` —— 全 APK 唯一给 `@TargetCryptType` 字段 `b` 赋值的地方；
+   hook 里把第 2 个参数强制改成 1（DECRYPT），native Engine 拿到的就是解密，下载文件头变 `fLaC`。
+2. `KGDirectoryManager.c(...)` / `k(...)` 的返回路径去掉密文后缀段：
+   `xxx_SQ.kgm.flac` → `xxx_SQ.flac`；`.kgg/.kggs/.kgm/.kgms/.kgma/.kgv` 同族都处理（裸密文后缀 → `.flac`）。
+
+不动 `GlobalEnv` 常量（`.kgg/.kgm` 在检测侧被大量引用，改常量会把明文当密文拦）。
+日志：`downloaddecrypt install done: hooks=N`、`path suffix fixed: ... -> ...`。
+
+## AI 歌曲下载解除（v1.3.0 起）
+
+`AiUnlock.java`：5.3.21 实机通过的四处判断中心，5.3.4 类名一致（`SwordSwitches` 壳仍在，Xposed 入口拦截绕壳）。
+
+| 目标 | 处理 |
+|---|---|
+| `Lua0.b.j(ISong)Z` | 恒 false（不是 AI 歌曲） |
+| `Lua0.b.a(I,ISong)Z` | 恒 true（右键菜单全放行） |
+| `queue.action.a.c(I,KGMusicWrapper)Boolean` | Boolean.TRUE |
+| `queue.action.a.d(I,KGMusicWrapper)Boolean` | Boolean.TRUE |
+
+日志：`aiunlock install done: hooks=4`。
+
 ## 目录
 
 ```
