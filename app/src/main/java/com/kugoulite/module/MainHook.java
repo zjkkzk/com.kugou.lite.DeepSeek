@@ -63,5 +63,20 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "MineEarnTab install failed", t);
         }
+        try {
+            SpeedUp.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "SpeedUp install failed", t);
+        }
+        try {
+            GuideKill.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "GuideKill install failed", t);
+        }
+        try {
+            SettingsTrim.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "SettingsTrim install failed", t);
+        }
     }
 }

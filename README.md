@@ -92,6 +92,28 @@ MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 结果：我的页只剩「音乐」tab，无赚钱按钮、不能左滑到赚钱页。
 日志：`mineearntab install done: hooks=2`、`mine earn tab removed`。
 
+## 启动/响应加速（v1.3.2 起）
+
+`SpeedUp.java`（5.3.4 坐标）：
+
+| 目标 | 处理 |
+|---|---|
+| `SplashActivity.checkInterceptInitialize()Z` | 原逻辑返回 false 且 `com.kugou.common.privacy.g.e()`=已同意协议时，反射调 `gotoMediaActivity()` 并返回 true（= `key_open_app_without_splash` 旁路）→ 冷启动直落 MediaActivity，跳过闪屏初始化 |
+| `q4.h(Runnable,long)` | 仅当 runnable 是 `SplashActivity$b` 时把 500ms 延迟改 0 |
+| `SplashLiteGetAdConfigProtocol.l()V` | 启动期广告配置请求短路 |
+| `j0.f0()Z` | 恒 true（`!v0("disableThreadPoolOpt")` 线程池优化分支） |
+
+## 去首次引导（v1.3.2 起）
+
+`GuideKill.java`：`MediaActivity.showGuideActivity(Z)V` 直接短路（`GuideActivity` 唯一拉起入口，`MediaActivity$r` 只在它里面被 new）。
+
+## 精简设置页（v1.3.2 起）
+
+`SettingsTrim.java`：hook `SettingFragment.onCreate(Bundle)` after，按 key `findPreference` 后从 PreferenceScreen 摘除：
+`EPP_TICKET_KEY` / `KG_STORE_KEY` / `KG_CD_STORE_KEY` / `UNICOM`，
+以及整分类 `CATEGORY_KEY_7`（模式）/ `CATEGORY_KEY_8`（帮助与反馈、分享）/ `CATEGORY_KEY_9`（隐私、关于）。
+（5.3.4 设置页仍用 `res/ab/t.xml`，与 5.3.1 同一份 key 体系）
+
 ## 目录
 
 ```
