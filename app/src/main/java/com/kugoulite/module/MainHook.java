@@ -93,5 +93,20 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "NoSecondFloor install failed", t);
         }
+        try {
+            NoFreeListenTab.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "NoFreeListenTab install failed", t);
+        }
+        try {
+            NoFloatingPlus.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "NoFloatingPlus install failed", t);
+        }
+        try {
+            NoCards.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "NoCards install failed", t);
+        }
     }
 }
