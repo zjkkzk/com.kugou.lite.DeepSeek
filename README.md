@@ -78,6 +78,20 @@ MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 
 日志：`aiunlock install done: hooks=4`。
 
+## 我的页去赚钱入口（v1.3.1 起）
+
+`MineEarnTab.java`：5.3.4 我的页（`MineFragment`）由 `MineFragmentTabPagerDelegate` 建两个 tab：
+`e[0] = MineMainFragment`（音乐）/ `e[1] = KGFelxoWebFragment`（赚钱 H5，`t6()`）。
+按钮 `kg_music_a_button`（field `f`，音乐）/ `kg_music_b_button`（field `g`，赚钱）。
+
+| 动作 | 位置 |
+|---|---|
+| hook `MineFragmentTabPagerDelegate.q(Bundle)` after | ① `g` 按钮 `setVisibility(GONE)` ② `SwipeViewPage.f0()` 禁滑（fallback 写 `Q0=true`）③ `ViewPageAdapter` 的 `i`/`j` 列表缩到 1 项 + `notifyDataSetChanged()` |
+| hook `MineFragment.Xd()V` | 短路 → 不显示赚钱 tab 引导动画 |
+
+结果：我的页只剩「音乐」tab，无赚钱按钮、不能左滑到赚钱页。
+日志：`mineearntab install done: hooks=2`、`mine earn tab removed`。
+
 ## 目录
 
 ```

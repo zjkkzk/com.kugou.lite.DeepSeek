@@ -58,5 +58,10 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "AiUnlock install failed", t);
         }
+        try {
+            MineEarnTab.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "MineEarnTab install failed", t);
+        }
     }
 }
