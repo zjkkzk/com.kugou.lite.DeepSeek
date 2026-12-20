@@ -2,7 +2,7 @@
 
 LSPosed / libxposed API 102 模块，目标 `com.kugou.android.lite`（酷狗概念版）。
 
-目标 5.3.4 / versionCode 11640（结构与 5.3.21 一致）。当前版本 **v1.6.1**（versionCode 22）：过签 / 去广告（含发现页广告大图卡 cardID 101） / 自动领取 / 下载解密 / AI 歌曲下载解除 / 去我的页赚钱入口 / 启动加速 / 去引导 / 精简设置页 / 我的页去福利与活动·会员中心 / 去一年卡邀好友 / 去免字 / **去发现页下拉二楼·消消乐** / **发现页去顶部免费听** / **去右下角悬浮加号** / **去频道推荐·概念实验室两卡**。
+目标 5.3.4 / versionCode 11640（结构与 5.3.21 一致）。当前版本 **v1.7.0**（versionCode 23）：过签 / 去广告（含发现页广告大图卡 cardID 101） / 自动领取 / 下载解密 / AI 歌曲下载解除 / 去我的页赚钱入口 / 启动加速 / 去引导 / 精简设置页 / 我的页去福利与活动·会员中心 / 去一年卡邀好友 / 去免字 / **去发现页下拉二楼·消消乐** / **发现页去顶部免费听** / **去右下角悬浮加号** / **去频道推荐·概念实验室两卡** / **搜索页去主 Banner（R.id.acr）**。
 
 ## 过签做了什么
 
@@ -165,6 +165,20 @@ hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` a
 - `DiscoveryCardInfo$Companion.getCardList()` 后同过滤
 - `DiscoveryRec2Adapter.setData(List)` 前按 `ub.e.a`→`DiscoveryCardInfo.a`(cardID) 过滤服务端/缓存卡片，额外过滤 `101`(0x65 `CardAdsViewHolder` 广告卡：内含 `DiscoveryAdsBannerAdapter` 创建的 `R.id.acr`=`channel_search_banner_cover` 0x7f0a05dd 大图 banner 986×370)
 
+## 搜索页去主 Banner（v1.7.0 起）
+
+`SearchBannerTrim.java`：5.3.4 搜索页（激活页）顶部轮播大图，item 是 `ImageView R.id.acr`（= `channel_search_banner_cover` 0x7f0a05dd，986×179）。
+宿主坐标 `com.kugou.android.netmusic.search.rec.controller.SearchBannerController`：
+
+| 字段/方法 | 含义 |
+|---|---|
+| 构造 `(DelegateFragment, View, controller/a)` | `search_main_banner_layout` 0x7f0a28d1→`d`（整块容器，布局初始 gone）/ `search_main_banner_view_pager` 0x7f0a28d2→`e` / `search_main_banner_close` 0x7f0a28cf→`f` / `search_main_banner_indicator` 0x7f0a28d0→`g`（与 d 同级） |
+| `j()V` | 唯一显示入口：`d.setVisibility(VISIBLE)` + 指示器 + `setCurrentItem` |
+| `T()V` | 腾讯 GDT 原生广告请求（ad pos `9131218719204900`，构造时必调） |
+
+处理：hook `j()V` 短路（容器永不显示）+ hook `T()V` 短路（不再发广告请求），并在两个 hook 里把 `d/e/f/g` 反射压 GONE 兜底。
+日志：`searchbannertrim install done: hooks=2`、`search banner show blocked (j)`、`search banner ad request blocked (T)`。
+
 ## 目录
 
 ```
@@ -175,6 +189,7 @@ app/src/main/java/com/kugoulite/module/
   MineEarnTab.java / SpeedUp.java / GuideKill.java / SettingsTrim.java
   MineTrim.java / NoFreeEntry.java / NoSecondFloor.java
   NoFreeListenTab.java / NoFloatingPlus.java / NoCards.java
+  SearchBannerTrim.java
 app/src/main/resources/META-INF/xposed/
   module.prop  scope.list  java_init.list
 ```

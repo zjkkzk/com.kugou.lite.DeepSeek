@@ -108,5 +108,10 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "NoCards install failed", t);
         }
+        try {
+            SearchBannerTrim.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "SearchBannerTrim install failed", t);
+        }
     }
 }
