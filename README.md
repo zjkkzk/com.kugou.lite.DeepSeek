@@ -119,6 +119,29 @@ hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` a
 **ABOUT「关于酷狗概念版」保留**。
 （5.3.4 设置页仍用 `res/ab/t.xml`，与 5.3.1 同一份 key 体系）
 
+## 我的页精简（v1.3.5 起）
+
+`MineTrim.java`（5.3.4 坐标）：
+
+| 目标 | 处理 |
+|---|---|
+| `MineMainFragment.T9()`（tab 标题 `t0 = {"音乐","AI作品","社区"}`） | hook 后数组裁到 1 项 → 只剩「音乐」 |
+| `MineMainFragment.B5()`（tab 页面数组：0=NavigationFragment / 1=MineAIFragment（AI作品）/ 2=MineCommunityFragment（社区）） | 同上裁到 1 项 |
+| 我的页头部卡片「福利与活动 / 会员中心」（`res/z/af0.xml`，被 `res/z/abu.xml`=kg_mine_main_fragment include；`@7f0a3379` = userMainLayout_func_content_wrapper、`@7f0a3378` = 那一行 60dp 卡片） | hook `onViewCreated` / `onResume` / `onFragmentResume` 后 `findViewById(...).setVisibility(GONE)`（代码不设这两者 visibility，不会盖回来） |
+
+日志：`minetrim install done: hooks=4`、`mine card hidden(onViewCreated) wrapper=2140162937`。
+
+## 去「免」字入口（v1.3.5 起）
+
+`NoFreeEntry.java`：5.3.4 的「免」入口（首页顶部 / 我的页顶部 / 我的页免模板进度条）统一由 `ListenFreeEntry` 的 canShowEntry 开关控制，四处恒 false：
+
+- `ListenFreeEntry.q()Z`（static @JvmStatic 桥，Sword switches1 包着）
+- `ListenFreeEntry$Companion.canShowEntry()Z`
+- `ListenFreeEntry$Companion.canShowEntry(Z)Z`
+- `ListenFreeEntryV5HomePage$Companion.canShowEntry()Z`（首页 V5 卡片版）
+
+日志：`nofreeentry install done: hooks=4`。
+
 ## 目录
 
 ```
