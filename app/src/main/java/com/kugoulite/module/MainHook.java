@@ -113,5 +113,10 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "SearchBannerTrim install failed", t);
         }
+        try {
+            WxShareBridge.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "WxShareBridge install failed", t);
+        }
     }
 }

@@ -20,7 +20,7 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugoulite.module` · 入口：`com.kugoulite.module.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.8.0**（versionCode 25）
+- 当前版本：**v1.8.1**（versionCode 26）
 - 固定签名：仓库内置 `kugoulite-module.p12` + `keystore.properties`（CN=KuGouLiteModule，V2）
 
 ## 功能一览
@@ -43,6 +43,7 @@
 | 发现页 | 去右下角悬浮加号 | `NoFloatingPlus.java` | v1.6.0 |
 | 发现页 | 去频道推荐 / 概念实验室 / 广告大图卡 | `NoCards.java` | v1.6.0 |
 | 搜索页 | 去顶部主 Banner（`R.id.acr`） | `SearchBannerTrim.java` | v1.7.0 |
+| 分享 | 微信分享 → 系统分享（ACTION_SEND） | `WxShareBridge.java` | v1.8.1 |
 
 ## 下载与安装
 
@@ -248,6 +249,26 @@ hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` a
 拦掉 `T()` → `i` 停在默认 0 → 排在后面的 `SearchChannelController.j()` 永远不被调用 → 推荐 tab + 瀑布流不显示。
 所以只短接 `j()`，让 `ResultChecker` 循环正常走到 id=3。
 
+### 微信分享 → 系统分享（WxShareBridge，v1.8.1 起）
+
+重签后的酷狗分享到微信会弹「签名不对，请确认与微信开放平台一致」。做法：把发往微信的 SDK 请求整个劫持成 Android 原生 `ACTION_SEND`（沿用 5.3.21 实机方案）。
+
+| # | 宿主坐标（微信 open SDK，5.3.4 复核一致） | 模块处理 |
+|---|---|---|
+| 1 | `BaseWXApiImplV10.registerApp(String,long)Z` | 只写 `appId` 字段后直接返回 `true`，不发 `weixin://registerapp` 广播 |
+| 2 | `BaseWXApiImplV10.sendReq(BaseReq,SendReqCallback)Z` | 仅拦 `SendMessageToWX$Req` → `bridge()` 系统分享后返回 `true`；其它 req（支付/小程序/登录/A8Key）原样 `proceed` |
+
+`bridge()` 反射读 `WXMediaMessage`（`title`/`description`/`mediaObject`）按 `mediaObject` 分流：
+
+- `WXFileObject` → 文件分享（`MediaStore.Downloads` 取 content URI）
+- `WXImageObject` → 图片分享（`MediaStore.Images` 取 content URI；`imageData` 落 MediaStore 再分享）
+- 其它（网页 / 音乐 / 音乐视频 / 视频 / 小程序 / 文字）→ 拼 `title\n description\n url` 走 `text/plain` 文本分享
+
+URL 六种提取全做：`WXWebpageObject.webpageUrl` / `WXMusicObject.musicUrl` / `WXMusicVideoObject.musicUrl` / `WXVideoObject.videoUrl` / `WXMiniProgramObject.webpageUrl` / `WXTextObject.text`，外加兜底字段扫描。
+
+> 微信原生音乐卡片做不到（需微信开放平台备案 appId 匹配原签名）；能做到文本分享（链接可点）与图片/文件分享。
+> 文件/图片走 MediaStore 而非 `file://`：酷狗 targetSdk 30，`Uri.fromFile` 会 `FileUriExposedException`。
+
 ---
 
 ## 目录
@@ -271,6 +292,7 @@ app/src/main/java/com/kugoulite/module/
   NoFloatingPlus.java  去悬浮加号
   NoCards.java         发现页卡片过滤
   SearchBannerTrim.java 搜索页去主 Banner
+  WxShareBridge.java   微信分享转系统分享
 app/src/main/resources/META-INF/xposed/
   module.prop  scope.list  java_init.list
 ```

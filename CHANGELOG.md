@@ -2,6 +2,13 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugoulite.module`
 
+## v1.8.1 — 2026-12-20
+
+- **新增**：微信分享 → 系统分享（`WxShareBridge`）
+- `BaseWXApiImplV10.registerApp(String,long)` → 写 `appId` 后返回 `true`（不发注册广播，消除「签名不对」）
+- `BaseWXApiImplV10.sendReq(BaseReq,SendReqCallback)` → 只拦 `SendMessageToWX$Req`，转原生 `ACTION_SEND`（文件/图片走 MediaStore content URI，网页/音乐/视频/小程序/文字拼文本）
+- versionCode 26
+
 ## v1.8.0 — 2026-12-20
 
 - **调整**：我的页第二个 tab「赚钱」入口改为「动态」入口（`MineDynamicTab` 替换 `MineEarnTab`）
