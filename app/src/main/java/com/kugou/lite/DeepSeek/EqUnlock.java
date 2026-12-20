@@ -1,5 +1,6 @@
 package com.kugou.lite.DeepSeek;
 
+import android.content.Context;
 import android.util.Log;
 
 import java.lang.reflect.Method;
@@ -8,7 +9,7 @@ import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
 /**
- * 酷狗概念版 5.3.4 蝰蛇音效「3D丽音Plus」解锁（v1.9.0）。
+ * 酷狗概念版 5.3.4 蝰蛇音效「3D丽音Plus」解锁（v1.9.0 起，v1.9.1 补全）。
  *
  * 3D丽音Plus = 官方音效 id "A18"（f0() == "A18"），h0() == -16（EQFunctionUtil.s(-16) 生成）。
  *
@@ -21,15 +22,21 @@ import io.github.libxposed.api.XposedModule;
  *   └ 之后 com.kugou.android.app.eq.i.a()==false 会 toast「当前版本不支持该音效」并 return
  *     （3D丽音Plus 设备支持：策略 + AB 开关 Support3DPlus）
  *
- * 处理（只放 3D丽音Plus 一条，其它 VIP 音效不动）：
- *  1) hook d.b0(JZI)Z：返回值 false 且 h0==-16 → 强制 true（过 VIP 闸门）
- *  2) hook com.kugou.android.app.eq.i.a()Z → 恒 true（过设备支持闸门）
+ * v1.9.1 补全（解锁成功后仍会弹「开会员享官方和歌手专属音效」H5）：
+ *   - 该 H5 = 丽音「试听结束」弹窗：liyintrial.d.c() → d.e()（sourceId）→
+ *     FeeFrontInterceptDialogUtils.h(ctx, "https://activity.kugou.com/prepay/v-bb9de25f/privilege.html?action=effect", id, 1)
+ *   - d.e() 里 com.kugou.android.app.eq.utils.a.d()==true（即 utils.a.a(2)==10）→ return 0 → 不弹
+ *   ⇒ hook eq.utils.a.a(int) / b(int) → 恒 10（音效特权全开）
+ *   ⇒ 另堵 FeeFrontInterceptDialogUtils.h()：URL 含 privilege.html 直接不弹
  */
 public final class EqUnlock {
 
     private static final String TAG = MainHook.TAG;
     private static final String CLS_PRESENTER = "com.kugou.android.app.eq.fragment.viper.d";
     private static final String CLS_EQ_I = "com.kugou.android.app.eq.i";
+    private static final String CLS_EQ_UTILS_A = "com.kugou.android.app.eq.utils.a";
+    private static final String CLS_FEE_INTERCEPT =
+            "com.kugou.framework.musicfees.feefront.FeeFrontInterceptDialogUtils";
     /** 3D丽音Plus 的音效 id（"A18"，d.C() 里映射到 -0x10） */
     private static final long EFFECT_ID_3D_LIYIN_PLUS = -16L;
 
@@ -74,6 +81,52 @@ public final class EqUnlock {
             n++;
         } catch (Throwable t) {
             log("hook eq.i.a failed: " + t);
+        }
+
+        // 3) com.kugou.android.app.eq.utils.a.a(int) → 恒 10（有特权）
+        try {
+            Class<?> ua = Class.forName(CLS_EQ_UTILS_A, false, cl);
+            Method a = ua.getDeclaredMethod("a", int.class);
+            xposed.hook(a)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> 10);
+            n++;
+        } catch (Throwable t) {
+            log("hook eq.utils.a.a failed: " + t);
+        }
+
+        // 4) com.kugou.android.app.eq.utils.a.b(int) → 恒 10（有特权）
+        try {
+            Class<?> ua = Class.forName(CLS_EQ_UTILS_A, false, cl);
+            Method b = ua.getDeclaredMethod("b", int.class);
+            xposed.hook(b)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> 10);
+            n++;
+        } catch (Throwable t) {
+            log("hook eq.utils.a.b failed: " + t);
+        }
+
+        // 5) FeeFrontInterceptDialogUtils.h(Context, String, int, int)
+        //    丽音试听结束 H5：URL 含 privilege.html → 不弹
+        try {
+            Class<?> fi = Class.forName(CLS_FEE_INTERCEPT, false, cl);
+            Method h = fi.getDeclaredMethod("h", Context.class, String.class, int.class, int.class);
+            xposed.hook(h)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object[] args = chain.getArgs().toArray(new Object[0]);
+                        String url = (args.length >= 2 && args[1] instanceof String)
+                                ? (String) args[1] : null;
+                        if (url != null && url.contains("privilege.html")) {
+                            log("equnlock skip liyin trial h5: " + url);
+                            return null;
+                        }
+                        return chain.proceed();
+                    });
+            n++;
+        } catch (Throwable t) {
+            log("hook FeeFrontInterceptDialogUtils.h failed: " + t);
         }
 
         log("equnlock install done: hooks=" + n);

@@ -128,5 +128,10 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "EqUnlock install failed", t);
         }
+        try {
+            VipPageTrim.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "VipPageTrim install failed", t);
+        }
     }
 }

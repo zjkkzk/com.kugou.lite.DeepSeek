@@ -2,6 +2,16 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.9.1 — 2026-12-20
+
+- **修复**：解锁 3D丽音Plus 后仍弹「开会员享官方和歌手专属音效」H5（丽音试听结束弹窗 `privilege.html`）
+  - `com.kugou.android.app.eq.utils.a.a(int)` / `b(int)` → 恒 `10`（音效特权全开）
+  - `FeeFrontInterceptDialogUtils.h(Context,String,int,int)`：URL 含 `privilege.html` → 不弹
+- **新增**：我的会员 H5 精简（`VipPageTrim`）
+  - hook `VipFelxoWebFragment$c0.onPageFinished(TBS WebView,String)` → 反射 `loadUrl("javascript:...")` 注入清理 JS
+  - 删 Content_wrap / Content_rightArea / bottomWrap / HelpInfo / activityList 等，保留头像昵称·会员总时长·会员卡片轮播
+- versionCode 31
+
 ## v1.9.0 — 2026-12-20
 
 - **新增**：蝰蛇音效「3D丽音Plus」解锁（`EqUnlock`）

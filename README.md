@@ -20,7 +20,7 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugou.lite.DeepSeek` · 入口：`com.kugou.lite.DeepSeek.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.9.0**（versionCode 30）
+- 当前版本：**v1.9.1**（versionCode 31）
 - 固定签名：仓库内置 `com.kugou.lite.DeepSeek.p12` + `keystore.properties`（CN=com.kugou.lite.DeepSeek，V2）
 
 ## 功能一览
@@ -46,6 +46,8 @@
 | 分享 | 微信分享 → 系统分享（ACTION_SEND） | `WxShareBridge.java` | v1.8.1 |
 | 分享 | 去分享面板里的「微信状态」项 | `ShareTrim.java` | v1.8.2 |
 | 音效 | 蝰蛇音效「3D丽音Plus」解锁（A18 / h0=-16） | `EqUnlock.java` | v1.9.0 |
+| 音效 | 去「试听结束」开会员 H5 弹窗（privilege.html） | `EqUnlock.java` | v1.9.1 |
+| 我的页 | 「我的会员」H5 页精简（vipAnd.html DOM 删块） | `VipPageTrim.java` | v1.9.1 |
 
 ## 下载与安装
 
@@ -251,6 +253,27 @@ hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` a
 拦掉 `T()` → `i` 停在默认 0 → 排在后面的 `SearchChannelController.j()` 永远不被调用 → 推荐 tab + 瀑布流不显示。
 所以只短接 `j()`，让 `ResultChecker` 循环正常走到 id=3。
 
+### 去丽音试听结束 H5 弹窗（v1.9.1 起）
+
+解锁 3D丽音Plus 后，点「使用」成功仍会弹「开会员享官方和歌手专属音效」半屏 H5：
+
+- 来源：`com.kugou.android.app.player.liyintrial.d.c(Handler,Runnable)` → `d.e()` 返回 sourceId →
+  `FeeFrontInterceptDialogUtils.h(ctx, "https://activity.kugou.com/prepay/v-bb9de25f/privilege.html?action=effect", id, 1)`
+  （「试听结束」弹窗，`LiyinTrialH5`）
+- `d.e()` 里 `com.kugou.android.app.eq.utils.a.d()==true`（即 `utils.a.a(2)==10`）→ `return 0` → 不弹
+- 处理：hook `com.kugou.android.app.eq.utils.a.a(int)` / `b(int)` → 恒 `10`（音效特权全开）；
+  另堵 `FeeFrontInterceptDialogUtils.h(Context,String,int,int)`：URL 含 `privilege.html` 直接不弹
+
+### 我的会员 H5 精简（VipPageTrim，v1.9.1 起）
+
+「我的会员」= `VipFelxoWebFragment` 载的 Felxo H5（`https://h5.kugou.com/vip/v-e101c64d/vipAnd.html`，与 5.3.21 同模板）。
+
+- 注入点：`com.kugou.android.useraccount.vippage.VipFelxoWebFragment$c0.onPageFinished(com.tencent.smtt.sdk.WebView, String)`
+  （TBS X5 WebView → 反射 `loadUrl("javascript:...")` 注入，按 WebView 去重）
+- 删：`Content_wrap`（畅享10项特权）/ `Content_rightArea`（头像挂件·开屏样式）/ `bottomWrap`（开通会员悬浮钮）/
+  `HelpInfo`（帮助说明·协议）/ `activityList` 以及 元宝·领特权·热门活动·学生会员·开年卡 等关键词块
+- 保留：`Index_header`（头像昵称 + 会员总时长）、`#vipCardSwiper`（会员卡片轮播）
+
 ### 微信分享 → 系统分享（WxShareBridge，v1.8.1 起）
 
 重签后的酷狗分享到微信会弹「签名不对，请确认与微信开放平台一致」。做法：把发往微信的 SDK 请求整个劫持成 Android 原生 `ACTION_SEND`（沿用 5.3.21 实机方案）。
@@ -327,6 +350,7 @@ app/src/main/java/com/kugou/lite/DeepSeek/
   WxShareBridge.java   微信分享转系统分享
   ShareTrim.java       分享面板去「微信状态」
   EqUnlock.java        蝰蛇音效 3D丽音Plus 解锁
+  VipPageTrim.java     我的会员 H5 精简
 app/src/main/resources/META-INF/xposed/
   module.prop  scope.list  java_init.list
 ```
