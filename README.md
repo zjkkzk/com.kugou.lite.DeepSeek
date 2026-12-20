@@ -39,6 +39,20 @@ MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 
 日志：`adblock install done: hooks=N missed=0`。
 
+
+## 自动领取会员（v1.2.0 起）
+
+`VipAutoClaim.java`：`Application.onCreate` 后起线程，沿用 5.3.21 实机通过的「零判断 + 双通道升级」。
+
+1. 等登录：`com.kugou.common.network.y.d(Map,String)` 注入公共参数（未登录不会塞 userid/token），每 5s 探一次，最多 60 次
+2. `POST https://gateway.kugou.com/youth/v1/recharge/receive_vip_listen_song`（不查本地状态，靠服务端 131001 判重）
+3. `error_code==130011`（今日无听歌记录）→ 先 `POST /youth/v2/report/listen_song` `{"mixsongid":666075191}` 再重领一次
+4. `status==1` 或 `error_code==131001` → `POST /youth/v1/listen_song/upgrade_vip_reward`（kugouid=userid, ad_type=1）
+5. Toast 提示 + SharedPreferences(`kg_litemod_claim`) 记当天日期去重
+
+签名不手写：每次请求前反射 `y.d(map, body)`，app 自己签，UA/Cookie 照 5.3.21 那套拼。
+日志：`vip claim receive: status=.. code=.. msg=..` / `vip claim upgrade: ...`
+
 ## 目录
 
 ```

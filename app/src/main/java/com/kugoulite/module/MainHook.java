@@ -15,11 +15,14 @@ public class MainHook extends XposedModule {
 
     public static final String TAG = "[KuGouLiteModule]";
     private static final String TARGET = "com.kugou.android.lite";
+    /** 当前进程名（onModuleLoaded 时写入） */
+    public static volatile String PROCESS = "";
 
     private volatile boolean installed = false;
 
     @Override
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
+        PROCESS = param.getProcessName();
         log(Log.INFO, TAG, "module loaded, process=" + param.getProcessName());
     }
 
@@ -39,6 +42,11 @@ public class MainHook extends XposedModule {
             AdBlock.install(this, cl);
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "AdBlock install failed", t);
+        }
+        try {
+            VipAutoClaim.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "VipAutoClaim install failed", t);
         }
     }
 }
