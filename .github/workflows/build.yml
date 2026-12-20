@@ -1,0 +1,17 @@
+name: Build Module
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  build:
+    uses: zxvcbn123456/build-env/.github/workflows/build.yml@main
+    with:
+      project_type: android
+      workdir: .

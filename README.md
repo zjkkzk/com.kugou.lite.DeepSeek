@@ -1,0 +1,50 @@
+# KuGouLiteModule · 酷狗概念版模块
+
+LSPosed / libxposed API 102 模块，目标 `com.kugou.android.lite`（酷狗概念版）。
+
+当前版本只做**过签**（针对 5.3.4 / versionCode 11640，结构与 5.3.21 一致）。
+
+## 过签做了什么
+
+宿主签名校验三套（5.3.x 沿袭，5.3.4 复核坐标未变）：
+
+| # | 位置 | 机制 | 模块处理 |
+|---|---|---|---|
+| 1 | `libj.so` `right_signature_or_exit` / `right_signature_or_exit_v2` | Java `PackageManager` 取签名 → MD5 → 与硬编码 `fe4a24d80fcf253a00676a808f62c2c6` memcmp；失败 `startActivity` 跳 `activity.kugou.com/voo/v-ddd50401` | PackageManager 签名换成**原版证书**（硬编码即原版 MD5）→ 正解；另拦 `ContextImpl.startActivity` 的该 URL 兜底（v2 走文件 pkcs7 直读，换签名管不到） |
+| 2 | `com.kugou.framework.detect.DetectUtils` | `c(Context)` → `checkLegal(MD5)` 写标志 `a`；`e()` 读标志；`a(Context)` 跳浏览器 | `a(Context)` 短路、`e()` 恒 true、`c(Context)` 直置 `a=true` |
+| 3 | `com.cmic.sso.sdk.e.u.a(Context,String)` | 一键登录 appSign 取签名 DER | 直接返回原版证书 DER（621B） |
+
+PackageManager 覆盖：`getPackageInfo` / `getCurrentPackageInfo` / `getInstalledPackages`
+全重载（含 `PackageInfoFlags` 版、`PackageInfoList` 包裹类解包），只改宿主包名的 `signatures`。
+
+原版证书 DER：621 字节，提取自 5.3.4 APK `META-INF/ANDROIDK.RSA` 偏移 0x3c。
+MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
+
+## 目录
+
+```
+app/src/main/java/com/kugoulite/module/
+  MainHook.java        入口（onPackageLoaded → install）
+  SignatureBypass.java 过签全部 hook
+app/src/main/resources/META-INF/xposed/
+  module.prop  scope.list  java_init.list
+```
+
+## 编译
+
+GitHub Actions 复用 `zxvcbn123456/build-env` 的 Android 流水线（`.github/workflows/build.yml`）：
+
+- push main 自动触发；或 Actions → Build Module → Run workflow
+- 产物：run 页面 Artifacts → `build-android-N` 里的 `app-release.apk`
+
+本地：`./gradlew :app:assembleRelease`（需 JDK 17、Android SDK 35）。
+
+## 安装
+
+1. 装模块 APK；
+2. 框架（LSPosed / HKP 等）启用模块，作用域勾 `com.kugou.android.lite`；
+3. 强停酷狗概念版后重开。
+
+## 日志
+
+logcat 过滤 `KuGouLiteModule`：`install done: packageManager=N detectUtils=3 cmic=1 jumpBlock=1`。
