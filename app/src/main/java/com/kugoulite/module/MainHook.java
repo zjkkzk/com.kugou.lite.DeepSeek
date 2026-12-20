@@ -118,5 +118,10 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "WxShareBridge install failed", t);
         }
+        try {
+            ShareTrim.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "ShareTrim install failed", t);
+        }
     }
 }

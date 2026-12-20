@@ -2,6 +2,12 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugoulite.module`
 
+## v1.8.2 — 2026-12-20
+
+- **新增**：分享面板去「微信状态」项（`ShareTrim`）——过滤 `ShareItem` type=17
+- hook `ShareItemChannelListRecyclerAdapter(Context,List,Listener)` / `ShareItemAdapter(Context,List,Listener)` 构造 + `ShareItemAdapter.setData(List)`，过滤 list 里的微信状态项
+- versionCode 27
+
 ## v1.8.1 — 2026-12-20
 
 - **新增**：微信分享 → 系统分享（`WxShareBridge`）

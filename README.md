@@ -20,7 +20,7 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugoulite.module` · 入口：`com.kugoulite.module.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.8.1**（versionCode 26）
+- 当前版本：**v1.8.2**（versionCode 27）
 - 固定签名：仓库内置 `kugoulite-module.p12` + `keystore.properties`（CN=KuGouLiteModule，V2）
 
 ## 功能一览
@@ -44,6 +44,7 @@
 | 发现页 | 去频道推荐 / 概念实验室 / 广告大图卡 | `NoCards.java` | v1.6.0 |
 | 搜索页 | 去顶部主 Banner（`R.id.acr`） | `SearchBannerTrim.java` | v1.7.0 |
 | 分享 | 微信分享 → 系统分享（ACTION_SEND） | `WxShareBridge.java` | v1.8.1 |
+| 分享 | 去分享面板里的「微信状态」项 | `ShareTrim.java` | v1.8.2 |
 
 ## 下载与安装
 
@@ -269,6 +270,17 @@ URL 六种提取全做：`WXWebpageObject.webpageUrl` / `WXMusicObject.musicUrl`
 > 微信原生音乐卡片做不到（需微信开放平台备案 appId 匹配原签名）；能做到文本分享（链接可点）与图片/文件分享。
 > 文件/图片走 MediaStore 而非 `file://`：酷狗 targetSdk 30，`Uri.fromFile` 会 `FileUriExposedException`。
 
+### 分享面板去「微信状态」（ShareTrim，v1.8.2 起）
+
+5.3.4 分享数据对象 `com.kugou.common.share.ui.ShareItem`（第三参 type，`getType()` 取值），**type=17 = 微信状态**（icon `comm_share_logo_wx_state_selector_new`，名字 `R.string.comm_share_wx_state` = 0x7f1001d1）。
+
+构造位置：`com.kugou.framework.share.delegateImpl.v2.E()`（歌曲分享主 delegate）/ `e2.b(KGMusicWrapper)` / `implKt.PlayerSongShareDelegate.E()` / `com.kugou.android.share.countersign.delegate.f.E()` / 公共工厂 `com.kugou.framework.share.common.f.i()`。
+
+呈现：歌曲分享面板 `d0.b1()` 里 `new ShareItemChannelListRecyclerAdapter(context, E(), listener)`；其它分享页走 `ShareItemAdapter`。
+
+处理：hook 两个 adapter 的 `(Context, List, Listener)` 构造 + `ShareItemAdapter.setData(List)`，把 list 里 `getType()==17`（或名字含「微信状态」）的项滤掉。
+日志：`sharetrim install done: hooks=3`、`share item trimmed: 微信状态 x1, left=N`。
+
 ---
 
 ## 目录
@@ -293,6 +305,7 @@ app/src/main/java/com/kugoulite/module/
   NoCards.java         发现页卡片过滤
   SearchBannerTrim.java 搜索页去主 Banner
   WxShareBridge.java   微信分享转系统分享
+  ShareTrim.java       分享面板去「微信状态」
 app/src/main/resources/META-INF/xposed/
   module.prop  scope.list  java_init.list
 ```

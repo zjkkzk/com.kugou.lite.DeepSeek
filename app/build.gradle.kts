@@ -17,8 +17,8 @@ android {
         applicationId = "com.kugoulite.module"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "1.8.1"
+        versionCode = 27
+        versionName = "1.8.2"
     }
 
     signingConfigs {
