@@ -262,7 +262,7 @@ public final class SettingsTrim {
         } catch (Throwable ignored) {
         }
         try {
-            File f = new File("/sdcard/Download/KuGouLiteModule.log");
+            File f = new File("/sdcard/Download/com.kugou.lite.DeepSeek.log");
             FileOutputStream fos = new FileOutputStream(f, true);
             fos.write((msg + "\n").getBytes("UTF-8"));
             fos.close();

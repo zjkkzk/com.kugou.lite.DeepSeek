@@ -13,7 +13,7 @@ import io.github.libxposed.api.XposedModuleInterface;
  */
 public class MainHook extends XposedModule {
 
-    public static final String TAG = "[KuGouLiteModule]";
+    public static final String TAG = "[com.kugou.lite.DeepSeek]";
     private static final String TARGET = "com.kugou.android.lite";
     /** 当前进程名（onModuleLoaded 时写入） */
     public static volatile String PROCESS = "";

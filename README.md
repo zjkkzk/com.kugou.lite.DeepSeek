@@ -20,8 +20,8 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugou.lite.DeepSeek` · 入口：`com.kugou.lite.DeepSeek.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.8.3**（versionCode 28）
-- 固定签名：仓库内置 `kugoulite-module.p12` + `keystore.properties`（CN=KuGouLiteModule，V2）
+- 当前版本：**v1.8.4**（versionCode 29）
+- 固定签名：仓库内置 `com.kugou.lite.DeepSeek.p12` + `keystore.properties`（CN=com.kugou.lite.DeepSeek，V2）
 
 ## 功能一览
 
@@ -321,4 +321,4 @@ GitHub Actions 复用 `zxvcbn123456/build-env` 的 Android 流水线（`.github/
 
 ## 日志
 
-logcat 过滤 `KuGouLiteModule`：`install done: packageManager=N detectUtils=3 cmic=1 jumpBlock=1`。
+logcat 过滤 `com.kugou.lite.DeepSeek`：`install done: packageManager=N detectUtils=3 cmic=1 jumpBlock=1`。

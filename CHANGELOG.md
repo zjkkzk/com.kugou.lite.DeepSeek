@@ -2,9 +2,17 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.8.4 — 2026-12-20
+
+- **调整**：签名密钥更换为 `com.kugou.lite.DeepSeek.p12`（CN=com.kugou.lite.DeepSeek，V2）
+  - 新证书 SHA-256：`71:4E:3C:87:0A:1D:CA:86:9C:2D:8B:47:06:2B:1A:66:9F:0E:21:28:B3:6F:37:4A:2E:6C:83:E5:22:7D:06:B0`
+  - 签名变更，旧版需卸载后再装
+- **调整**：日志 TAG 改为 `[com.kugou.lite.DeepSeek]`，日志文件改为 `/sdcard/Download/com.kugou.lite.DeepSeek.log`
+- versionCode 29
+
 ## v1.8.3 — 2026-12-20
 
-- **调整**：模块包名改为 `com.kugou.lite.DeepSeek`（原 `com.kugoulite.module`）
+- **调整**：模块包名改为 `com.kugou.lite.DeepSeek`
   - `applicationId` / `namespace` / Java 包目录 / `META-INF/xposed/java_init.list` 入口全部同步
 - versionCode 28
 
