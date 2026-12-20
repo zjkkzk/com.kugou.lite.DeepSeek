@@ -19,16 +19,21 @@ import io.github.libxposed.api.XposedModule;
  *          search_main_banner_view_pager 0x7f0a28d2 → e（SlowSmoothViewPager，item 是 ImageView R.id.acr）
  *          search_main_banner_close   0x7f0a28cf → f
  *          search_main_banner_indicator 0x7f0a28d0 → g（IndicatorView，与 d 同级，在 d 外面）
- *      j()V   唯一显示入口：d.setVisibility(VISIBLE) + g 指示器 + setCurrentItem
- *      T()V   腾讯 GDT 原生广告请求（ad pos 9131218719204900，构造时必调）
- *      w(I)V  关闭按钮显隐
+ *      j()V   显示入口：d.setVisibility(VISIBLE) + g 指示器 + setCurrentItem
+ *      T()V   GDT 原生广告请求（ad pos 9131218719204900，构造时必调）
  *  - item 视图：SearchBannerAdapter.instantiateItem 用 ImageView setId(channel_search_banner_cover)
  *      = R.id.acr = 0x7f0a05dd，或 GDT 的 SearchGDTAdsView。
  *
- * 处理：
- *  1) j() 入口短路 → 容器 d / 指示器 g 永不显示（布局初始即 gone）
- *  2) T() 入口短路 → 不再发 GDT 广告请求
- *  3) 两个 hook 里顺手把 d/e/f/g 反射压 GONE 兜底
+ * 坑（v1.7.0 踩过，导致搜索页推荐 tab + 瀑布流整块空白）：
+ *  - 不能拦 T()！T() 里 `this.i = 0` 是状态机起点；广告成功/失败回调 F()/R() 会置
+ *    `i = Integer.MAX_VALUE`(有 banner) 或 `Integer.MIN_VALUE`(无 banner) 并调 ResultChecker.b()。
+ *    ResultChecker.b() 按 controller id 排序遍历（2=SearchBannerController，3=SearchChannelController），
+ *    `b()` 只有 MIN/MAX 才继续循环，其它值直接 return。拦掉 T() → i 停在 0 →
+ *    排在后面的 SearchChannelController 永远拿不到 j() → 推荐 tab+瀑布流不显示。
+ *
+ * 处理（与 5.3.21 实机版一致）：
+ *  - 只 hook j()V：入口短路 + 把 d/e/f/g 反射压 GONE 兜底 → 容器永不显示；
+ *    ResultChecker 循环继续走到 id=3，推荐 tab 与瀑布流照常。
  */
 public final class SearchBannerTrim {
 
@@ -52,7 +57,7 @@ public final class SearchBannerTrim {
             log("load SearchBannerController failed: " + t);
         }
 
-        // 1) j()V 显示入口短路
+        // 唯一处理：j()V 显示入口短路（不动 T()，保 ResultChecker 状态链）
         if (ctrl != null) {
             try {
                 Method j = ctrl.getDeclaredMethod("j");
@@ -66,21 +71,6 @@ public final class SearchBannerTrim {
                 n++;
             } catch (Throwable t) {
                 log("hook SearchBannerController.j failed: " + t);
-            }
-
-            // 2) T()V GDT 广告请求入口短路（构造时必调，顺手压一次隐藏）
-            try {
-                Method t = ctrl.getDeclaredMethod("T");
-                xposed.hook(t)
-                        .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                        .intercept(chain -> {
-                            hideAll(chain.getThisObject());
-                            log("search banner ad request blocked (T)");
-                            return null;
-                        });
-                n++;
-            } catch (Throwable t) {
-                log("hook SearchBannerController.T failed: " + t);
             }
         }
 
