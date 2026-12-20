@@ -133,5 +133,10 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "VipPageTrim install failed", t);
         }
+        try {
+            NoUpdate.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "NoUpdate install failed", t);
+        }
     }
 }

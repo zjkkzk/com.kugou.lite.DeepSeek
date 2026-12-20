@@ -2,6 +2,14 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.9.2 — 2026-12-20
+
+- **新增**：彻底禁更新（`NoUpdate`）
+  - `update.a.checkUpdate` / `c(f)`、`update.c.checkUpdate` / `a(f)` / `d(f)`、`update.d.a/d/c` → 空
+  - `update.b.b(Activity,int)` / `g(Activity,f,int)` / `a(Context)` / `e(String,int)` → 空，`update.b.d()Z` → 恒 false
+  - `AboutFragment.checkUpdate()` → 空
+- versionCode 32
+
 ## v1.9.1 — 2026-12-20
 
 - **修复**：解锁 3D丽音Plus 后仍弹「开会员享官方和歌手专属音效」H5（丽音试听结束弹窗 `privilege.html`）

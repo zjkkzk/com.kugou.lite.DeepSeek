@@ -20,7 +20,7 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugou.lite.DeepSeek` · 入口：`com.kugou.lite.DeepSeek.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.9.1**（versionCode 31）
+- 当前版本：**v1.9.2**（versionCode 32）
 - 固定签名：仓库内置 `com.kugou.lite.DeepSeek.p12` + `keystore.properties`（CN=com.kugou.lite.DeepSeek，V2）
 
 ## 功能一览
@@ -48,6 +48,7 @@
 | 音效 | 蝰蛇音效「3D丽音Plus」解锁（A18 / h0=-16） | `EqUnlock.java` | v1.9.0 |
 | 音效 | 去「试听结束」开会员 H5 弹窗（privilege.html） | `EqUnlock.java` | v1.9.1 |
 | 我的页 | 「我的会员」H5 页精简（vipAnd.html DOM 删块） | `VipPageTrim.java` | v1.9.1 |
+| 更新 | 彻底禁更新（自动/手动检查 + 弹窗 + 关于页入口） | `NoUpdate.java` | v1.9.2 |
 
 ## 下载与安装
 
@@ -253,6 +254,23 @@ hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` a
 拦掉 `T()` → `i` 停在默认 0 → 排在后面的 `SearchChannelController.j()` 永远不被调用 → 推荐 tab + 瀑布流不显示。
 所以只短接 `j()`，让 `ResultChecker` 循环正常走到 id=3。
 
+### 彻底禁更新（NoUpdate，v1.9.2 起）
+
+5.3.4 的 `com.kugou.android.update.*` 结构与 5.3.21 一致：
+
+| 目标 | 处理 | 入口 |
+|---|---|---|
+| `update.a.checkUpdate()V` / `c(f)V` | 空 | 自动检查 / 自动弹窗 |
+| `update.c.checkUpdate()V` / `a(f)V` / `d(f)V` | 空 | 手动检查 / 弹窗 |
+| `update.d.a(f)V` / `c()V` / `d(f)V` | 空 | c 的子类 override |
+| `update.b.b(Activity,int)V` | 空 | 页面自动弹窗入口（onFragmentResume / onIdleAsync） |
+| `update.b.d()Z` | 恒 false | 弹窗频率判断 |
+| `update.b.g(Activity,f,int)V` | 空 | 显示更新框 |
+| `update.b.a(Context)V` / `e(String,int)V` | 空 | 更新检查上报 |
+| `AboutFragment.checkUpdate()V` | 空 | 关于页「检查更新」(res/z/a2.xml) |
+
+不动 `update.b.c()`（单例获取，空会 NPE）。
+
 ### 去丽音试听结束 H5 弹窗（v1.9.1 起）
 
 解锁 3D丽音Plus 后，点「使用」成功仍会弹「开会员享官方和歌手专属音效」半屏 H5：
@@ -351,6 +369,7 @@ app/src/main/java/com/kugou/lite/DeepSeek/
   ShareTrim.java       分享面板去「微信状态」
   EqUnlock.java        蝰蛇音效 3D丽音Plus 解锁
   VipPageTrim.java     我的会员 H5 精简
+  NoUpdate.java        彻底禁更新
 app/src/main/resources/META-INF/xposed/
   module.prop  scope.list  java_init.list
 ```
