@@ -2,7 +2,7 @@
 
 LSPosed / libxposed API 102 模块，目标 `com.kugou.android.lite`（酷狗概念版）。
 
-目标 5.3.4 / versionCode 11640（结构与 5.3.21 一致）。当前版本 v1.5.0：过签 / 去广告 / 自动领取 / 下载解密 / AI 歌曲下载解除 / 去我的页赚钱入口 / 启动加速 / 去引导 / 精简设置页 / 我的页去福利与活动·会员中心 / 去免字。
+目标 5.3.4 / versionCode 11640（结构与 5.3.21 一致）。当前版本 **v1.6.1**（versionCode 22）：过签 / 去广告（含发现页广告大图卡 cardID 101） / 自动领取 / 下载解密 / AI 歌曲下载解除 / 去我的页赚钱入口 / 启动加速 / 去引导 / 精简设置页 / 我的页去福利与活动·会员中心 / 去一年卡邀好友 / 去免字 / **去发现页下拉二楼·消消乐** / **发现页去顶部免费听** / **去右下角悬浮加号** / **去频道推荐·概念实验室两卡**。
 
 ## 过签做了什么
 
@@ -137,12 +137,44 @@ hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` a
 - `ListenFreeEntryV5HomePage$Companion.canShowEntry()Z`（首页 V5，E()/r()/b(FF) 先问它）
 - 我的页免模板进度条（`mine.p0.g()` / `mine.b.b()` 依赖 `q()`）随之为 false
 
+## 去发现页下拉二楼 / 消消乐（v1.5.2 起）
+
+`NoSecondFloor.java`：5.3.4 二楼行为类在 `com.kugou.android.app.home.discovery.behaviors` 子包。
+- `PullStatusBehavior.onDependentViewChanged(CoordinatorLayout,View,View)Z` after：下拉超过 `ENTRY_FLOOR` 时字段 `k` 5→3（停在「释放刷新」，不进二楼）
+- `PullStatusBehavior.C()V`（private）入口短路
+- `SecondFloorContainerBehavior.onLayoutChild` / `onDependentViewChanged` after：字段 `l`（二楼容器）强制 GONE + alpha 0
+- `com.kugou.android.app.home.discovery.floor.b.i()V`（private）：把 ChannelMainFragment / ChannelFreeModeFragment add 进二楼容器的总入口，短路
+
+## 发现页精简（v1.6.0 ~ v1.6.1）
+
+### NoFreeListenTab.java · 去顶部「免费听」tab
+5.3.4 `MusicFragment` 顶部三 tab：`H=0` 发现 / `I=1` 免费听（`AIFreeListenFragment`，按钮字段 `g`=`kg_music_c_button`）/ `J=2` 乐库。
+- `MusicFragment.le()I` 恒返回 0（默认落发现）
+- `SwipeDelegate$ViewPageAdapter.C(ArrayList,ArrayList,int)` 之前：从 fragments 删 `AIFreeListenFragment` 并同下标删 titles；静态字段改写 `I=-1`、`J=1`（乐库=过滤后的第 2 页）
+- `MusicFragment.onViewCreated` / `Re(int)` after：隐藏字段 `g`（免费听按钮）
+- `a0.z(int,float)` after：顶部按钮滚动显隐控制器会把 `a0.i`（=kg_music_c_button）重新 `setVisibility(0)`，再压回 GONE
+- `MusicFragment.Le()`（免费听按钮点击）短路，防 `I=-1` 越界
+
+### NoFloatingPlus.java · 去右下角悬浮加号
+5.3.4 `DiscoveryBaseFragment`：`K`=是否显示悬浮加号，`J`=`ViewUtils.a(getView(), discovery_more_layout 0x7f0a0a44)`。
+- hook `DiscoveryBaseFragment.Ie()V`（initStatusViews）/ `Se()V` / `DiscoveryBaseFragment$q.b()V` after：`K=false` + `J` GONE
+- 关键坑：运行时对象是子类 `DiscoveryFragment5`，`K/J` 字段声明在父类 `DiscoveryBaseFragment`，`getDeclaredField` 查不到（必须沿继承链找）
+
+### NoCards.java · 去频道推荐 / 概念实验室卡 / 广告大图卡
+- `DiscoveryCardInfo.b()Ljava/util/List;`（默认卡片列表，Sword 包着）过滤 `3104`(0xc20 频道推荐) / `3106`(0xc22 概念实验室)
+- `DiscoveryCardInfo$Companion.getCardList()` 后同过滤
+- `DiscoveryRec2Adapter.setData(List)` 前按 `ub.e.a`→`DiscoveryCardInfo.a`(cardID) 过滤服务端/缓存卡片，额外过滤 `101`(0x65 `CardAdsViewHolder` 广告卡：内含 `DiscoveryAdsBannerAdapter` 创建的 `R.id.acr`=`channel_search_banner_cover` 0x7f0a05dd 大图 banner 986×370)
+
 ## 目录
 
 ```
 app/src/main/java/com/kugoulite/module/
   MainHook.java        入口（onPackageLoaded → install）
   SignatureBypass.java 过签全部 hook
+  AdBlock.java / VipAutoClaim.java / DownloadDecrypt.java / AiUnlock.java
+  MineEarnTab.java / SpeedUp.java / GuideKill.java / SettingsTrim.java
+  MineTrim.java / NoFreeEntry.java / NoSecondFloor.java
+  NoFreeListenTab.java / NoFloatingPlus.java / NoCards.java
 app/src/main/resources/META-INF/xposed/
   module.prop  scope.list  java_init.list
 ```
