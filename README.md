@@ -109,7 +109,10 @@ MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 
 ## 精简设置页（v1.3.2 起）
 
-`SettingsTrim.java`：hook `SettingFragment.onCreate(Bundle)` after，按 key `findPreference` 后从 PreferenceScreen 摘除：
+`SettingsTrim.java`（v1.3.3 修正）：5.3.4 的 Preference 被混淆——没有 `getParent`，PreferenceScreen 也没有 `removePreference`，
+所以 v1.3.2 用静态方法名反射删不掉。现改走实物方法（动态反射）：`PreferenceGroup.C0()`=getPreferenceCount、`B0(int)`=getPreference(i)、
+`F0(Preference)`=removePreference 本体、`Preference.n()`=getKey、字段 `C`（List）兜底直删。
+hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` after（幂等兜底），删除：
 `EPP_TICKET_KEY` / `KG_STORE_KEY` / `KG_CD_STORE_KEY` / `UNICOM`，
 以及整分类 `CATEGORY_KEY_7`（模式）/ `CATEGORY_KEY_8`（帮助与反馈、分享）/ `CATEGORY_KEY_9`（隐私、关于）。
 （5.3.4 设置页仍用 `res/ab/t.xml`，与 5.3.1 同一份 key 体系）

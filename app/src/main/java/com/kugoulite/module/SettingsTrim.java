@@ -2,50 +2,75 @@ package com.kugoulite.module;
 
 import android.util.Log;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
 /**
- * 酷狗概念版 5.3.4 精简设置页（等价 5.3.1 第六步改 XML 的 Xposed 版）。
+ * 酷狗概念版 5.3.4 精简设置页。
  *
- * SettingFragment.onCreate → addPreferencesFromResource(preferences) 之后：
- *   删 4 条（福利分类）：EPP_TICKET_KEY / KG_STORE_KEY / KG_CD_STORE_KEY / UNICOM
- *   删 3 个整分类：CATEGORY_KEY_7（模式）/ CATEGORY_KEY_8（帮助与反馈/分享）/ CATEGORY_KEY_9（隐私/关于）
- * 条目在 onCreate 之后才从 PreferenceScreen 摘掉，onCreate 内所有 findPreference 都已正常执行，不触发空指针。
+ * v1.3.2 用「removePreference / getParent」这种静态方法名反射删除 —— 5.3.4 里
+ * Preference 被混淆，没有 getParent；PreferenceScreen 也没有 removePreference。
+ * 结果 7 项全部 remove failed，界面没变化。
+ *
+ * v1.3.3 改用 5.3.4 实物方法（动态反射真实名）：
+ *   PreferenceGroup.C0()            → getPreferenceCount
+ *   PreferenceGroup.B0(int)         → getPreference(i)
+ *   PreferenceGroup.F0(Preference)  → removePreference 本体（G0 + D 刷新）
+ *   Preference.n()                  → getKey
+ *   PreferenceGroup.C               → 内部 List（F0 失败时的兜底直删）
+ *
+ * hook 点：SettingFragment.onCreate(Bundle) after + PreferenceFragment.onStart() after（幂等兜底）。
+ * 删除目标：4 条（EPP_TICKET_KEY / KG_STORE_KEY / KG_CD_STORE_KEY / UNICOM）
+ *         + 3 个整分类（CATEGORY_KEY_7 模式 / CATEGORY_KEY_8 帮助与反馈、分享 / CATEGORY_KEY_9 隐私、关于）。
  */
 public final class SettingsTrim {
 
     private static final String TAG = MainHook.TAG;
     private static XposedModule sXposed;
+    private static ClassLoader sCl;
 
-    private static final String[] REMOVE_KEYS = {
-            "EPP_TICKET_KEY",
-            "KG_STORE_KEY",
-            "KG_CD_STORE_KEY",
-            "UNICOM",
-            "CATEGORY_KEY_7",
-            "CATEGORY_KEY_8",
-            "CATEGORY_KEY_9",
-    };
+    private static final Set<String> REMOVE = new HashSet<String>();
+
+    static {
+        REMOVE.add("EPP_TICKET_KEY");
+        REMOVE.add("KG_STORE_KEY");
+        REMOVE.add("KG_CD_STORE_KEY");
+        REMOVE.add("UNICOM");
+        REMOVE.add("CATEGORY_KEY_7");
+        REMOVE.add("CATEGORY_KEY_8");
+        REMOVE.add("CATEGORY_KEY_9");
+    }
+
+    private static final String CLS_SETTING = "com.kugou.android.setting.activity.SettingFragment";
+    private static final String CLS_PREF_FRAGMENT = "com.kugou.framework.setting.preference.PreferenceFragment";
+    private static final String CLS_GROUP = "com.kugou.framework.setting.preference.PreferenceGroup";
 
     private SettingsTrim() {}
 
     public static void install(XposedModule xposed, ClassLoader cl) {
         sXposed = xposed;
+        sCl = cl;
         int n = 0;
+
         try {
-            Class<?> cls = Class.forName("com.kugou.android.setting.activity.SettingFragment", false, cl);
-            Method m = cls.getDeclaredMethod("onCreate", android.os.Bundle.class);
-            xposed.hook(m)
+            Class<?> cls = Class.forName(CLS_SETTING, false, cl);
+            Method onCreate = cls.getDeclaredMethod("onCreate", android.os.Bundle.class);
+            xposed.hook(onCreate)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         Object r = chain.proceed();
                         try {
                             trim(chain.getThisObject());
                         } catch (Throwable t) {
-                            log("settings trim failed: " + t);
+                            log("settingstrim onCreate trim error: " + t);
                         }
                         return r;
                     });
@@ -53,71 +78,169 @@ public final class SettingsTrim {
         } catch (Throwable t) {
             log("hook SettingFragment.onCreate failed: " + t);
         }
+
+        // 幂等兜底：PreferenceFragment.onStart after 再扫一遍（防止 Sword 壳下 onCreate 返回时屏还没建好）
+        try {
+            Class<?> pf = Class.forName(CLS_PREF_FRAGMENT, false, cl);
+            Method onStart = pf.getDeclaredMethod("onStart");
+            xposed.hook(onStart)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object r = chain.proceed();
+                        try {
+                            trim(chain.getThisObject());
+                        } catch (Throwable t) {
+                            log("settingstrim onStart trim error: " + t);
+                        }
+                        return r;
+                    });
+            n++;
+        } catch (Throwable t) {
+            log("hook PreferenceFragment.onStart failed: " + t);
+        }
+
         log("settingstrim install done: hooks=" + n);
     }
 
     private static void trim(Object fragment) {
         if (fragment == null) return;
-        Object screen = null;
         try {
-            screen = fragment.getClass().getMethod("getPreferenceScreen").invoke(fragment);
-        } catch (Throwable ignored) {
-        }
-        int removed = 0;
-        for (String key : REMOVE_KEYS) {
-            try {
-                Object pref = find(fragment, key);
-                if (pref == null) {
-                    log("pref missing: " + key);
-                    continue;
-                }
-                boolean ok = removeFromParent(pref) || (screen != null && callRemove(screen, pref));
-                if (ok) removed++;
-                else log("remove failed: " + key);
-            } catch (Throwable t) {
-                log("remove " + key + " error: " + t);
+            Object screen = invokeNoArg(fragment, "getPreferenceScreen");
+            if (screen == null) {
+                log("settingstrim: screen null");
+                return;
             }
+            int removed = prune(screen, 0);
+            if (removed > 0) {
+                log("settingstrim removed=" + removed + " screenNow=" + countOf(screen));
+            }
+        } catch (Throwable t) {
+            log("settingstrim error: " + t);
         }
-        log("settingstrim removed=" + removed + "/" + REMOVE_KEYS.length);
     }
 
-    private static Object find(Object fragment, String key) {
-        for (Method m : fragment.getClass().getMethods()) {
-            if (!m.getName().equals("findPreference") || m.getParameterCount() != 1) continue;
-            Class<?> pt = m.getParameterTypes()[0];
-            if (pt == String.class || pt == CharSequence.class) {
-                try {
-                    return m.invoke(fragment, key);
-                } catch (Throwable ignored) {
+    private static int prune(Object group, int depth) {
+        if (depth > 4) return 0;
+        int removed = 0;
+        int count = countOf(group);
+        for (int i = count - 1; i >= 0; i--) {
+            Object p = itemOf(group, i);
+            if (p == null) continue;
+            String key = keyOf(p);
+            if (key != null && REMOVE.contains(key)) {
+                if (removeChild(group, p)) {
+                    removed++;
+                    log("settingstrim removed: " + key);
+                } else {
+                    log("settingstrim remove failed: " + key);
+                }
+            } else if (isGroup(p)) {
+                removed += prune(p, depth + 1);
+            }
+        }
+        return removed;
+    }
+
+    /** PreferenceGroup.C0()I → getPreferenceCount */
+    private static int countOf(Object group) {
+        try {
+            Method m = group.getClass().getMethod("C0");
+            Object r = m.invoke(group);
+            if (r instanceof Integer) return (Integer) r;
+        } catch (Throwable ignored) {
+        }
+        try {
+            Field f = findListField(group.getClass());
+            if (f != null) {
+                Object l = f.get(group);
+                if (l instanceof List) return ((List<?>) l).size();
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    /** PreferenceGroup.B0(I) → getPreference(i) */
+    private static Object itemOf(Object group, int i) {
+        try {
+            Method m = group.getClass().getMethod("B0", int.class);
+            return m.invoke(group, i);
+        } catch (Throwable ignored) {
+        }
+        try {
+            Field f = findListField(group.getClass());
+            if (f != null) {
+                Object l = f.get(group);
+                if (l instanceof List) return ((List<?>) l).get(i);
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** Preference.n() → getKey */
+    private static String keyOf(Object pref) {
+        try {
+            Method m = pref.getClass().getMethod("n");
+            Object r = m.invoke(pref);
+            if (r instanceof String) return (String) r;
+        } catch (Throwable ignored) {
+        }
+        try {
+            Method m = pref.getClass().getMethod("getKey");
+            Object r = m.invoke(pref);
+            if (r instanceof String) return (String) r;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** PreferenceGroup.F0(Preference)Z → removePreference 本体；失败兜底直删 C 列表 */
+    private static boolean removeChild(Object group, Object p) {
+        for (Method m : group.getClass().getMethods()) {
+            if (!m.getName().equals("F0") || m.getParameterCount() != 1) continue;
+            if (!m.getParameterTypes()[0].isInstance(p)) continue;
+            try {
+                Object r = m.invoke(group, p);
+                if (!(r instanceof Boolean) || ((Boolean) r)) return true;
+            } catch (Throwable ignored) {
+            }
+        }
+        try {
+            Field f = findListField(group.getClass());
+            if (f != null) {
+                Object l = f.get(group);
+                if (l instanceof List) return ((List<?>) l).remove(p);
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static boolean isGroup(Object p) {
+        try {
+            Class<?> g = Class.forName(CLS_GROUP, false, sCl);
+            return g.isInstance(p);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static Field findListField(Class<?> cls) {
+        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (List.class.isAssignableFrom(f.getType())) {
+                    f.setAccessible(true);
+                    return f;
                 }
             }
         }
         return null;
     }
 
-    private static boolean removeFromParent(Object pref) {
-        try {
-            Object parent = pref.getClass().getMethod("getParent").invoke(pref);
-            if (parent == null) return false;
-            return callRemove(parent, pref);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    private static boolean callRemove(Object group, Object pref) {
-        for (Method m : group.getClass().getMethods()) {
-            if (!m.getName().equals("removePreference") || m.getParameterCount() != 1) continue;
-            Class<?> pt = m.getParameterTypes()[0];
-            if (pt.isInstance(pref)) {
-                try {
-                    m.invoke(group, pref);
-                    return true;
-                } catch (Throwable ignored) {
-                }
-            }
-        }
-        return false;
+    private static Object invokeNoArg(Object target, String name) throws Exception {
+        Method m = target.getClass().getMethod(name);
+        return m.invoke(target);
     }
 
     private static void log(String msg) {
@@ -127,6 +250,13 @@ public final class SettingsTrim {
         }
         try {
             Log.i(TAG, msg);
+        } catch (Throwable ignored) {
+        }
+        try {
+            File f = new File("/sdcard/Download/KuGouLiteModule.log");
+            FileOutputStream fos = new FileOutputStream(f, true);
+            fos.write((msg + "\n").getBytes("UTF-8"));
+            fos.close();
         } catch (Throwable ignored) {
         }
     }
