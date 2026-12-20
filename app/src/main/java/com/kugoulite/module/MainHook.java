@@ -88,5 +88,10 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "NoFreeEntry install failed", t);
         }
+        try {
+            NoSecondFloor.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "NoSecondFloor install failed", t);
+        }
     }
 }
