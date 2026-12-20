@@ -3,8 +3,6 @@ package com.kugoulite.module;
 import android.os.Bundle;
 import android.util.Log;
 
-import androidx.fragment.app.Fragment;
-
 import java.lang.reflect.Method;
 
 import io.github.libxposed.api.XposedInterface;
@@ -25,11 +23,13 @@ import io.github.libxposed.api.XposedModule;
  *          0x7f0807dd / 0x7f0807de = 动态（img_nav_title_state*_five）
  *      q(Bundle)   → 建两个 tab，g.h(l(true)...) 设第二 tab 图标；ViewPageAdapter.C 挂 tag
  *      滑块/适配器保持两项不动（不再收缩）
+ *  - 第二个 tab 内容：com.kugou.android.app.home.discovery.ContributionDynamicFragment
+ *      （5.3.21 在 getEarningAbOpen=false 时同样返回它；5.3.4 已删 getEarningAbOpen）
  *
- * 做法（对齐 5.3.21 getEarningAbOpen=false 的官方「动态」分支）：
- *  1. hook MineFragment.t6(Bundle)：返回 com.kugou.android.app.home.discovery.ContributionDynamicFragment
- *     （Bundle 非空时先 findFragmentByTag("dynamic_fragment")，没找到就 new + setArguments(new Bundle())）
- *  2. hook MineFragmentTabPagerDelegate.l(Z)I：返回动态图标资源（0x7f0807dd / 0x7f0807de）
+ * 处理（无 androidx.fragment 依赖，全部反射，模块只 compileOnly libxposed）：
+ *  1. hook MineFragment.t6(Bundle)：返回 ContributionDynamicFragment
+ *     （Bundle 非空时先 getChildFragmentManager().findFragmentByTag("dynamic_fragment")）
+ *  2. hook MineFragmentTabPagerDelegate.l(Z)I：返回动态图标资源 0x7f0807dd / 0x7f0807de
  *  3. hook MineFragment.Xd()V：短路（不弹赚钱 tab 引导动画）
  */
 public final class MineDynamicTab {
@@ -65,15 +65,23 @@ public final class MineDynamicTab {
                             Bundle saved = (args.length > 0 && args[0] instanceof Bundle)
                                     ? (Bundle) args[0] : null;
                             Object self = chain.getThisObject();
-                            Fragment fr = null;
-                            if (saved != null && self instanceof Fragment) {
-                                fr = ((Fragment) self).getChildFragmentManager()
-                                        .findFragmentByTag("dynamic_fragment");
+                            Object fr = null;
+                            if (saved != null && self != null) {
+                                // getChildFragmentManager().findFragmentByTag("dynamic_fragment")
+                                Method gcfm = self.getClass().getMethod("getChildFragmentManager");
+                                Object fm = gcfm.invoke(self);
+                                if (fm != null) {
+                                    Method fft = fm.getClass().getMethod(
+                                            "findFragmentByTag", String.class);
+                                    fr = fft.invoke(fm, "dynamic_fragment");
+                                }
                             }
                             if (fr == null) {
                                 Class<?> dc = Class.forName(DYNAMIC_FRG, false, cl);
-                                fr = (Fragment) dc.getDeclaredConstructor().newInstance();
-                                fr.setArguments(new Bundle());
+                                fr = dc.getDeclaredConstructor().newInstance();
+                                Method setArgs = fr.getClass().getMethod(
+                                        "setArguments", Bundle.class);
+                                setArgs.invoke(fr, new Bundle());
                             }
                             log("mine tab2 -> ContributionDynamicFragment");
                             return fr;
