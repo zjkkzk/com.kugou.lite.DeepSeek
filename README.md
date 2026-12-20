@@ -20,7 +20,7 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugoulite.module` · 入口：`com.kugoulite.module.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.7.1**（versionCode 24）
+- 当前版本：**v1.8.0**（versionCode 25）
 - 固定签名：仓库内置 `kugoulite-module.p12` + `keystore.properties`（CN=KuGouLiteModule，V2）
 
 ## 功能一览
@@ -32,7 +32,7 @@
 | 自动领取 | 每日畅听 VIP + 概念 VIP 升级（零判断双通道） | `VipAutoClaim.java` | v1.2.0 |
 | 下载解密 | 下载文件强制解密 + 去密文后缀 | `DownloadDecrypt.java` | v1.3.0 |
 | AI 解锁 | AI 歌曲下载解除 | `AiUnlock.java` | v1.3.0 |
-| 我的页 | 去赚钱入口 Tab | `MineEarnTab.java` | v1.3.1 |
+| 我的页 | 第二个 Tab「赚钱」改为「动态」入口 | `MineDynamicTab.java` | v1.3.1 / v1.8.0 |
 | 加速 | 冷启动直落 / 去闪屏延迟 / 线程池开关 | `SpeedUp.java` | v1.3.2 |
 | 去引导 | 去首次引导页 | `GuideKill.java` | v1.3.2 |
 | 设置页 | 精简设置项与分类（保留「关于」） | `SettingsTrim.java` | v1.3.2 |
@@ -127,19 +127,22 @@
 
 日志：`aiunlock install done: hooks=4`。
 
-### 我的页去赚钱入口（MineEarnTab，v1.3.1 起）
+### 我的页第二个 Tab：赚钱 → 动态（MineDynamicTab，v1.8.0 起）
 
-`MineEarnTab.java`：5.3.4 我的页（`MineFragment`）由 `MineFragmentTabPagerDelegate` 建两个 tab：
+5.3.4 我的页（`MineFragment`）由 `MineFragmentTabPagerDelegate` 建两个 tab：
 `e[0] = MineMainFragment`（音乐）/ `e[1] = KGFelxoWebFragment`（赚钱 H5，`t6()`）。
-按钮 `kg_music_a_button`（field `f`，音乐）/ `kg_music_b_button`（field `g`，赚钱）。
+tag `k = {"mine_main_fragment", "dynamic_fragment"}`（第二个 tag 本来就叫 `dynamic_fragment`）。
 
 | 动作 | 位置 |
 |---|---|
-| hook `MineFragmentTabPagerDelegate.q(Bundle)` after | ① `g` 按钮 `setVisibility(GONE)` ② `SwipeViewPage.f0()` 禁滑（fallback 写 `Q0=true`）③ `ViewPageAdapter` 的 `i`/`j` 列表缩到 1 项 + `notifyDataSetChanged()` |
+| hook `MineFragment.t6(Bundle)` | 返回 `com.kugou.android.app.home.discovery.ContributionDynamicFragment`（动态流）；Bundle 非空先 `findFragmentByTag("dynamic_fragment")`，没找到就 new + `setArguments(new Bundle())`（对齐 5.3.21「动态」分支） |
+| hook `MineFragmentTabPagerDelegate.l(Z)I` | 第二 tab 图标由赚钱 `0x7f0807d5/0x7f0807d6` 换成动态 `0x7f0807dd/0x7f0807de`（`img_nav_title_state*_five`） |
 | hook `MineFragment.Xd()V` | 短路 → 不显示赚钱 tab 引导动画 |
 
-结果：我的页只剩「音乐」tab，无赚钱按钮、不能左滑到赚钱页。
-日志：`mineearntab install done: hooks=2`、`mine earn tab removed`。
+- 保持两个 tab、左右滑动和 `ViewPageAdapter` 列表不动（v1.3.1~v1.7.1 的收缩逻辑已移除）
+- 点击统计里的「赚钱」字面量只影响埋点，不影响 UI
+- 5.3.4 已删 `SimpleConfigHandler.getEarningAbOpen()`（5.3.21 的总开关），所以只能走 hook 改回动态
+- 日志：`minedynamictab install done: hooks=3`、`mine tab2 -> ContributionDynamicFragment`
 
 ### 启动 / 响应加速（SpeedUp，v1.3.2 起）
 
@@ -257,7 +260,7 @@ app/src/main/java/com/kugoulite/module/
   VipAutoClaim.java    自动领取会员
   DownloadDecrypt.java 下载解密
   AiUnlock.java        AI 歌曲解锁
-  MineEarnTab.java     我的页去赚钱入口
+  MineDynamicTab.java  我的页第二 tab：赚钱 → 动态
   SpeedUp.java         启动/响应加速
   GuideKill.java       去首次引导
   SettingsTrim.java    精简设置页

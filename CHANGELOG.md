@@ -2,6 +2,13 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugoulite.module`
 
+## v1.8.0 — 2026-12-20
+
+- **调整**：我的页第二个 tab「赚钱」入口改为「动态」入口（`MineDynamicTab` 替换 `MineEarnTab`）
+- `MineFragment.t6(Bundle)` → 返回 `ContributionDynamicFragment`（动态流）
+- `MineFragmentTabPagerDelegate.l(Z)I` → 图标换成动态 `0x7f0807dd / 0x7f0807de`
+- 不再隐藏第二 tab、不禁滑、不收缩 `ViewPageAdapter` 列表；保留 `Xd()` 引导动画短路
+- versionCode 25
 ## v1.7.1 — 2026-12-20
 
 - **修复**：v1.7.0 搜索页去 Banner 误伤——推荐 tab + 瀑布流整块空白
