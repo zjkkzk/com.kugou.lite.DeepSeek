@@ -119,12 +119,12 @@ hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` a
 **ABOUT「关于酷狗概念版」保留**。
 （5.3.4 设置页仍用 `res/ab/t.xml`，与 5.3.1 同一份 key 体系）
 
-## 我的页去「福利与活动 / 会员中心」+ 去「免」字 + 去一年卡邀好友（v1.4.0 ~ v1.5.0）
+## 我的页去「福利与活动 / 会员中心」+ 去「免」字 + 去一年卡邀好友（v1.4.0 ~ v1.5.1）
 
 `MineTrim.java`：我的页头部 `res/z/af0.xml`（资源名 aez，被 kg_mine_main_fragment=abu.xml include）
 - `0x7f0a3378`（60dp 行：「福利与活动」|「会员中心」）→ `setVisibility(GONE)`
 - `0x7f0a3379`（卡片外壳，字段 `K`，**不置 GONE、不动它的 LayoutParams**）：只把它的子 View（3 个 ViewStub）全部 GONE，wrap_content 自然塌到 0；margin（10dp / 14.5dp）保留 —— v1.4.0~1.4.3 曾把 3379 height=0 + 清 margin，导致 3377 卡片底边被拉上来把头像底部裁平（误伤），v1.5.0 已恢复官方
-- `0x7f0a3377` userMainLayout_bg_wrapper（HomeCardConstraintLayout，字段 `G`）→ **v1.5.0 恢复官方设置**：不 GONE、不改 `o(I)`、不关 `cardBackgroundEnabled`（v1.4.1~1.4.3 的改动全撤）
+- `0x7f0a3377` userMainLayout_bg_wrapper（HomeCardConstraintLayout，字段 `G`，头像昵称区白色卡片底框）→ **v1.5.1 起 GONE**（只藏这层背景；`o(I)`/`cardBackgroundEnabled` 不动；3379 保留 margin，头像底部不会被裁）
 - `0x7f0a33cf` user_invite_friend_new_ui_container（「1年卡 邀好友送VIP」浮层，字段 `H`）→ GONE
 - `0x7f0a33d0` user_invite_friend_win_vip（「邀请好友送VIP」文字）/ `0x7f0a33d1` user_invite_friend_win_vip_new（浮层文字）→ GONE
 - hook `MineMainFragment.onViewCreated` / `onResume` / `onFragmentResume` / `Ne()` after（`Ne()` 是头样式刷新：按 `F=getMyNewStyle()` 设 G 显隐 + `o(2)`、H 显隐、文字显隐，必须盖在它后面）

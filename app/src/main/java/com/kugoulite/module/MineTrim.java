@@ -27,8 +27,9 @@ import io.github.libxposed.api.XposedModule;
  *    0x7f0a33d0 user_invite_friend_win_vip（「邀请好友送VIP」行文字，字段 v）→ GONE
  *    0x7f0a33d1 user_invite_friend_win_vip_new（浮层里「一年卡…」文字）→ GONE
  *
- * C. 头像区卡片（0x7f0a3377 userMainLayout_bg_wrapper / HomeCardConstraintLayout 字段 G）
- *    **恢复官方设置**：v1.5.0 不做任何处理（不 GONE、不改 o(I)、不关 cardBackgroundEnabled）。
+ * C. 头像区白色卡片底框（0x7f0a3377 userMainLayout_bg_wrapper / HomeCardConstraintLayout 字段 G）
+ *    v1.5.0 曾恢复官方不处理；v1.5.1 起 → setVisibility(GONE)（只藏这层背景，
+ *    不再动 o(I)/cardBackgroundEnabled；3379 的 margin 保留，头像底部不会再被裁）。
  *
  * hook：MineMainFragment.onViewCreated / onResume / onFragmentResume / Ne() 之后执行（幂等）。
  * Ne() 是 5.3.4 的头部样式/显隐更新函数（F=getMyNewStyle() 决定 G 显隐、o(2)、H 显隐等），
@@ -43,6 +44,8 @@ public final class MineTrim {
     private static final int ID_FUNC_CONTENT_WRAPPER = 0x7f0a3379;
     /** res/z/af0.xml：福利与活动（左）| 会员中心（右）那一行 60dp */
     private static final int ID_FUNC_CONTENT = 0x7f0a3378;
+    /** res/z/af0.xml：头像昵称区白色卡片底框（HomeCardConstraintLayout，字段 G） */
+    private static final int ID_BG_WRAPPER = 0x7f0a3377;
     /** 「1年卡 邀好友送VIP」浮层容器（字段 H） */
     private static final int ID_INVITE_CONTAINER = 0x7f0a33cf;
     /** 「邀请好友送VIP」行文字（字段 v） */
@@ -164,6 +167,13 @@ public final class MineTrim {
                     changed = true;
                 }
             }
+        }
+
+        // A3) 头像昵称区白色卡片底框（HomeCardConstraintLayout 字段 G）→ GONE（v1.5.1：只藏背景层，不动其它）
+        View bg = root.findViewById(ID_BG_WRAPPER);
+        if (bg != null && bg.getVisibility() != View.GONE) {
+            bg.setVisibility(View.GONE);
+            changed = true;
         }
 
         // B) 1年卡 邀好友送VIP 浮层 + 文字
