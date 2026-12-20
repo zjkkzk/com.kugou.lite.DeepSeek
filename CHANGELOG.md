@@ -1,0 +1,88 @@
+# 更新日志
+
+> 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugoulite.module`
+
+## v1.7.1 — 2026-12-20
+
+- **修复**：v1.7.0 搜索页去 Banner 误伤——推荐 tab + 瀑布流整块空白
+- `SearchBannerTrim` 只 hook `SearchBannerController.j()V` 短路，撤掉 `T()V` 短路（`T()` 里 `this.i = 0` 是 `ResultChecker.b()` 状态机起点，拦掉后排在后面的 `SearchChannelController` 拿不到 `j()`）
+- versionCode 24
+
+## v1.7.0 — 2026-12-20
+
+- **新增**：搜索页（激活页）去主 Banner `R.id.acr`（`SearchBannerTrim`）
+- 定位：`SearchBannerController`，`d`=`search_main_banner_layout` 0x7f0a28d1，`e`=`search_main_banner_view_pager` 0x7f0a28d2（`R.id.gwa`），`g`=`search_main_banner_indicator` 0x7f0a28d0
+- versionCode 23
+
+## v1.6.1 — 2026-12-20
+
+- **修复**：`NoFloatingPlus` 字段 `K/J` 沿继承链查找（运行时是 `DiscoveryFragment5`）
+- **修复**：`NoFreeListenTab` 补 hook `a0.z(IF)` after，压回被重新显示的免费听按钮
+- **新增**：`NoCards` 过滤 cardID `101`（`CardAdsViewHolder` 广告大图卡，内含 `R.id.acr` 986×370）
+- versionCode 22
+
+## v1.6.0 — 2026-12-20
+
+- **新增**：发现页去顶部「免费听」tab（`NoFreeListenTab`）
+- **新增**：发现页去右下角悬浮加号（`NoFloatingPlus`）
+- **新增**：发现页去频道推荐 / 概念实验室两卡（`NoCards`）
+- versionCode 21
+
+## v1.5.2 — 2026-12-20
+
+- **新增**：去发现页下拉「二楼 / 消消乐」，保留下拉刷新（`NoSecondFloor`）
+- versionCode 20
+
+## v1.5.1 — 2026-12-20
+
+- **调整**：我的页头像区白色卡片底框 `0x7f0a3377` 置 GONE（只藏背景层，3379 保留 margin，不裁头像）
+
+## v1.5.0 — 2026-12-20
+
+- **修复**：头像底部被裁平——`0x7f0a3379` 不再改 LayoutParams，只 GONE 子 View；`0x7f0a3377` 恢复官方设置
+
+## v1.4.1 ~ v1.4.3 — 2026-12-20
+
+- 去「1年卡 邀好友送VIP」浮层（`0x7f0a33cf/33d0/33d1`）
+- 头像区白卡底框调整（v1.4.2 恢复圆角卡，v1.4.3 尝试 GONE）
+
+## v1.4.0 — 2026-12-20
+
+- 重新落地我的页去「福利与活动 / 会员中心」卡片（`MineTrim`）
+- 去「免」字入口（`NoFreeEntry` 4 个开关恒 false）
+
+## v1.3.9 — 2026-12-20
+
+- 回退 `MineTrim` / `NoFreeEntry` 到 v1.3.4 功能集（我的页空白排查后恢复）
+
+## v1.3.3 / v1.3.4 — 2026-12-20
+
+- **修复**：设置页精简改走实物方法反射（`C0/B0/F0/n` + 字段 `C` 兜底）
+- 删扑淘商城 `PUTAO_STORE_KEY`；保留「关于酷狗概念版」；隐私 7 条逐条删除
+
+## v1.3.2 — 2026-12-20
+
+- **新增**：启动/响应加速（`SpeedUp`：直落 MediaActivity / 去闪屏 500ms / 广告配置短路 / 线程池开关）
+- **新增**：去首次引导（`GuideKill`）
+- **新增**：精简设置页（`SettingsTrim` 首版）
+
+## v1.3.1 — 2026-12-20
+
+- **新增**：我的页去赚钱入口 tab（`MineEarnTab`）
+
+## v1.3.0 — 2026-12-20
+
+- **新增**：下载解密（`DownloadDecrypt`）
+- **新增**：AI 歌曲下载解除（`AiUnlock`）
+
+## v1.2.0 — 2026-12-20
+
+- **新增**：自动领取每日会员（`VipAutoClaim`）
+
+## v1.1.0 — 2026-12-20
+
+- **新增**：去广告规则表（`AdBlock`：GDT / 穿山甲 / TME / 酷狗 ads）
+
+## v1.0.0 — 2026-12-20
+
+- 首个版本：过签（`SignatureBypass`：PackageManager 签名伪装 + DetectUtils + cmic + 跳转拦截）

@@ -1,10 +1,63 @@
-# KuGouLiteModule · 酷狗概念版模块
+<div align="center">
 
-LSPosed / libxposed API 102 模块，目标 `com.kugou.android.lite`（酷狗概念版）。
+# KuGouLiteModule
 
-目标 5.3.4 / versionCode 11640（结构与 5.3.21 一致）。当前版本 **v1.7.1**（versionCode 24）：过签 / 去广告（含发现页广告大图卡 cardID 101） / 自动领取 / 下载解密 / AI 歌曲下载解除 / 去我的页赚钱入口 / 启动加速 / 去引导 / 精简设置页 / 我的页去福利与活动·会员中心 / 去一年卡邀好友 / 去免字 / **去发现页下拉二楼·消消乐** / **发现页去顶部免费听** / **去右下角悬浮加号** / **去频道推荐·概念实验室两卡** / **搜索页去主 Banner（R.id.acr）**。
+**酷狗概念版 5.3.4 的 LSPosed / libxposed API 102 模块**
 
-## 过签做了什么
+[![Release](https://img.shields.io/github/v/release/zxvcbn123456/KuGouLiteModule?style=flat-square)](https://github.com/zxvcbn123456/KuGouLiteModule/releases)
+[![Build](https://github.com/zxvcbn123456/KuGouLiteModule/actions/workflows/build.yml/badge.svg)](https://github.com/zxvcbn123456/KuGouLiteModule/actions/workflows/build.yml)
+[![Target](https://img.shields.io/badge/target-com.kugou.android.lite%205.3.4-blue?style=flat-square)](#)
+[![API](https://img.shields.io/badge/libxposed-API%20102-orange?style=flat-square)](#)
+
+[⬇️ 下载最新版](https://github.com/zxvcbn123456/KuGouLiteModule/releases/latest) · [📄 更新日志](CHANGELOG.md) · [🔧 功能明细](#功能明细)
+
+</div>
+
+---
+
+## 简介
+
+- 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
+- 模块包名：`com.kugoulite.module` · 入口：`com.kugoulite.module.MainHook` · 纯 Java 无 native
+- 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
+- 当前版本：**v1.7.1**（versionCode 24）
+- 固定签名：仓库内置 `kugoulite-module.p12` + `keystore.properties`（CN=KuGouLiteModule，V2）
+
+## 功能一览
+
+| 分类 | 功能 | 源码 | 起始版本 |
+|---|---|---|---|
+| 过签 | 签名伪装 + 校验绕过（三套校验全覆盖） | `SignatureBypass.java` | v1.0.0 |
+| 去广告 | 九广告位开关 / GDT / 穿山甲 / TME / 酷狗 ads 全规则表 | `AdBlock.java` | v1.1.0 |
+| 自动领取 | 每日畅听 VIP + 概念 VIP 升级（零判断双通道） | `VipAutoClaim.java` | v1.2.0 |
+| 下载解密 | 下载文件强制解密 + 去密文后缀 | `DownloadDecrypt.java` | v1.3.0 |
+| AI 解锁 | AI 歌曲下载解除 | `AiUnlock.java` | v1.3.0 |
+| 我的页 | 去赚钱入口 Tab | `MineEarnTab.java` | v1.3.1 |
+| 加速 | 冷启动直落 / 去闪屏延迟 / 线程池开关 | `SpeedUp.java` | v1.3.2 |
+| 去引导 | 去首次引导页 | `GuideKill.java` | v1.3.2 |
+| 设置页 | 精简设置项与分类（保留「关于」） | `SettingsTrim.java` | v1.3.2 |
+| 我的页 | 去福利与活动 / 会员中心 / 白卡底 / 一年卡浮层 | `MineTrim.java` | v1.4.0 |
+| 我的页 | 去「免」字入口与进度条 | `NoFreeEntry.java` | v1.4.0 |
+| 发现页 | 去下拉二楼 / 消消乐 | `NoSecondFloor.java` | v1.5.2 |
+| 发现页 | 去顶部「免费听」Tab | `NoFreeListenTab.java` | v1.6.0 |
+| 发现页 | 去右下角悬浮加号 | `NoFloatingPlus.java` | v1.6.0 |
+| 发现页 | 去频道推荐 / 概念实验室 / 广告大图卡 | `NoCards.java` | v1.6.0 |
+| 搜索页 | 去顶部主 Banner（`R.id.acr`） | `SearchBannerTrim.java` | v1.7.0 |
+
+## 下载与安装
+
+1. 到 [Releases](https://github.com/zxvcbn123456/KuGouLiteModule/releases/latest) 下载 `KuGouLiteModule_<版本>.apk`；
+2. 安装模块 APK；
+3. 框架（LSPosed / HKP 等）启用模块，作用域勾选 `com.kugou.android.lite`；
+4. 强停酷狗概念版后重开。
+
+> 模块更新后必须强停酷狗进程再打开，旧进程不会重载新代码。
+
+---
+
+## 功能明细
+
+### 过签（SignatureBypass）
 
 宿主签名校验三套（5.3.x 沿袭，5.3.4 复核坐标未变）：
 
@@ -14,14 +67,11 @@ LSPosed / libxposed API 102 模块，目标 `com.kugou.android.lite`（酷狗概
 | 2 | `com.kugou.framework.detect.DetectUtils` | `c(Context)` → `checkLegal(MD5)` 写标志 `a`；`e()` 读标志；`a(Context)` 跳浏览器 | `a(Context)` 短路、`e()` 恒 true、`c(Context)` 直置 `a=true` |
 | 3 | `com.cmic.sso.sdk.e.u.a(Context,String)` | 一键登录 appSign 取签名 DER | 直接返回原版证书 DER（621B） |
 
-PackageManager 覆盖：`getPackageInfo` / `getCurrentPackageInfo` / `getInstalledPackages`
-全重载（含 `PackageInfoFlags` 版、`PackageInfoList` 包裹类解包），只改宿主包名的 `signatures`。
+- PackageManager 覆盖：`getPackageInfo` / `getCurrentPackageInfo` / `getInstalledPackages` 全重载（含 `PackageInfoFlags` 版、`PackageInfoList` 包裹类解包），只改宿主包名的 `signatures`。
+- 原版证书 DER：621 字节，提取自 5.3.4 APK `META-INF/ANDROIDK.RSA` 偏移 0x3c。
+- MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 
-原版证书 DER：621 字节，提取自 5.3.4 APK `META-INF/ANDROIDK.RSA` 偏移 0x3c。
-MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
-
-
-## 去广告（v1.1.0 起）
+### 去广告（AdBlock，v1.1.0 起）
 
 5.3.4 复核过的坐标，全部经 `AdBlock.java` 规则表挂 after/before hook（PROTECTIVE）：
 
@@ -39,8 +89,7 @@ MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 
 日志：`adblock install done: hooks=N missed=0`。
 
-
-## 自动领取会员（v1.2.0 起）
+### 自动领取会员（VipAutoClaim，v1.2.0 起）
 
 `VipAutoClaim.java`：`Application.onCreate` 后起线程，沿用 5.3.21 实机通过的「零判断 + 双通道升级」。
 
@@ -53,7 +102,7 @@ MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 签名不手写：每次请求前反射 `y.d(map, body)`，app 自己签，UA/Cookie 照 5.3.21 那套拼。
 日志：`vip claim receive: status=.. code=.. msg=..` / `vip claim upgrade: ...`
 
-## 下载解密（v1.3.0 起）
+### 下载解密（DownloadDecrypt，v1.3.0 起）
 
 `DownloadDecrypt.java`：沿用 5.3.21 实机通过的两点，5.3.4 重新核过坐标。
 
@@ -65,7 +114,7 @@ MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 不动 `GlobalEnv` 常量（`.kgg/.kgm` 在检测侧被大量引用，改常量会把明文当密文拦）。
 日志：`downloaddecrypt install done: hooks=N`、`path suffix fixed: ... -> ...`。
 
-## AI 歌曲下载解除（v1.3.0 起）
+### AI 歌曲下载解除（AiUnlock，v1.3.0 起）
 
 `AiUnlock.java`：5.3.21 实机通过的四处判断中心，5.3.4 类名一致（`SwordSwitches` 壳仍在，Xposed 入口拦截绕壳）。
 
@@ -78,7 +127,7 @@ MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 
 日志：`aiunlock install done: hooks=4`。
 
-## 我的页去赚钱入口（v1.3.1 起）
+### 我的页去赚钱入口（MineEarnTab，v1.3.1 起）
 
 `MineEarnTab.java`：5.3.4 我的页（`MineFragment`）由 `MineFragmentTabPagerDelegate` 建两个 tab：
 `e[0] = MineMainFragment`（音乐）/ `e[1] = KGFelxoWebFragment`（赚钱 H5，`t6()`）。
@@ -92,9 +141,7 @@ MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 结果：我的页只剩「音乐」tab，无赚钱按钮、不能左滑到赚钱页。
 日志：`mineearntab install done: hooks=2`、`mine earn tab removed`。
 
-## 启动/响应加速（v1.3.2 起）
-
-`SpeedUp.java`（5.3.4 坐标）：
+### 启动 / 响应加速（SpeedUp，v1.3.2 起）
 
 | 目标 | 处理 |
 |---|---|
@@ -103,71 +150,82 @@ MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 | `SplashLiteGetAdConfigProtocol.l()V` | 启动期广告配置请求短路 |
 | `j0.f0()Z` | 恒 true（`!v0("disableThreadPoolOpt")` 线程池优化分支） |
 
-## 去首次引导（v1.3.2 起）
+### 去首次引导（GuideKill，v1.3.2 起）
 
 `GuideKill.java`：`MediaActivity.showGuideActivity(Z)V` 直接短路（`GuideActivity` 唯一拉起入口，`MediaActivity$r` 只在它里面被 new）。
 
-## 精简设置页（v1.3.2 起）
+### 精简设置页（SettingsTrim，v1.3.2 起 / v1.3.3 修正）
 
-`SettingsTrim.java`（v1.3.3 修正）：5.3.4 的 Preference 被混淆——没有 `getParent`，PreferenceScreen 也没有 `removePreference`，
-所以 v1.3.2 用静态方法名反射删不掉。现改走实物方法（动态反射）：`PreferenceGroup.C0()`=getPreferenceCount、`B0(int)`=getPreference(i)、
-`F0(Preference)`=removePreference 本体、`Preference.n()`=getKey、字段 `C`（List）兜底直删。
+5.3.4 的 Preference 被混淆——没有 `getParent`，PreferenceScreen 也没有 `removePreference`，所以改走实物方法（动态反射）：
+`PreferenceGroup.C0()`=getPreferenceCount、`B0(int)`=getPreference(i)、`F0(Preference)`=removePreference 本体、`Preference.n()`=getKey、字段 `C`（List）兜底直删。
+
 hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` after（幂等兜底），删除：
-`EPP_TICKET_KEY` / `KG_STORE_KEY` / `KG_CD_STORE_KEY` / `PUTAO_STORE_KEY`（扑淘商城）/ `UNICOM`，
-整分类 `CATEGORY_KEY_7`（模式）/ `CATEGORY_KEY_8`（帮助与反馈、分享），
-隐私 7 条（ST_PRIVACY_USER_SERVER / ST_PRIVACY_POLICY_SUMMARY / PRIVACY_POLICY_KEY / PRIVACY_CHILDREN_POLICY_CENTER / ST_PERMISSION_DES / ST_USER_INFO_LSIT / ST_THIRD_SDK_LIST），
-**ABOUT「关于酷狗概念版」保留**。
+- 条目：`EPP_TICKET_KEY` / `KG_STORE_KEY` / `KG_CD_STORE_KEY` / `PUTAO_STORE_KEY`（扑淘商城）/ `UNICOM`
+- 分类：`CATEGORY_KEY_7`（模式）/ `CATEGORY_KEY_8`（帮助与反馈、分享）
+- 隐私 7 条：`ST_PRIVACY_USER_SERVER` / `ST_PRIVACY_POLICY_SUMMARY` / `PRIVACY_POLICY_KEY` / `PRIVACY_CHILDREN_POLICY_CENTER` / `ST_PERMISSION_DES` / `ST_USER_INFO_LSIT` / `ST_THIRD_SDK_LIST`
+- **ABOUT「关于酷狗概念版」保留**
+
 （5.3.4 设置页仍用 `res/ab/t.xml`，与 5.3.1 同一份 key 体系）
 
-## 我的页去「福利与活动 / 会员中心」+ 去「免」字 + 去一年卡邀好友（v1.4.0 ~ v1.5.1）
+### 我的页精简 + 去「免」字（MineTrim / NoFreeEntry，v1.4.0 ~ v1.5.1）
 
 `MineTrim.java`：我的页头部 `res/z/af0.xml`（资源名 aez，被 kg_mine_main_fragment=abu.xml include）
-- `0x7f0a3378`（60dp 行：「福利与活动」|「会员中心」）→ `setVisibility(GONE)`
-- `0x7f0a3379`（卡片外壳，字段 `K`，**不置 GONE、不动它的 LayoutParams**）：只把它的子 View（3 个 ViewStub）全部 GONE，wrap_content 自然塌到 0；margin（10dp / 14.5dp）保留 —— v1.4.0~1.4.3 曾把 3379 height=0 + 清 margin，导致 3377 卡片底边被拉上来把头像底部裁平（误伤），v1.5.0 已恢复官方
-- `0x7f0a3377` userMainLayout_bg_wrapper（HomeCardConstraintLayout，字段 `G`，头像昵称区白色卡片底框）→ **v1.5.1 起 GONE**（只藏这层背景；`o(I)`/`cardBackgroundEnabled` 不动；3379 保留 margin，头像底部不会被裁）
-- `0x7f0a33cf` user_invite_friend_new_ui_container（「1年卡 邀好友送VIP」浮层，字段 `H`）→ GONE
-- `0x7f0a33d0` user_invite_friend_win_vip（「邀请好友送VIP」文字）/ `0x7f0a33d1` user_invite_friend_win_vip_new（浮层文字）→ GONE
-- hook `MineMainFragment.onViewCreated` / `onResume` / `onFragmentResume` / `Ne()` after（`Ne()` 是头样式刷新：按 `F=getMyNewStyle()` 设 G 显隐 + `o(2)`、H 显隐、文字显隐，必须盖在它后面）
-- 不动二级 tab「音乐 / AI作品 / 社区」（v1.3.5 裁 `T9()/B5()` 会导致我的页 tab+内容空白，已弃）
-- 5.3.21 对照：5.3.21 的 `Ne()` 是 `o(0)`（skin_mypage_cardbg_five 全圆角卡），5.3.4 官方改成 `o(2)`（img_homepage_cardbig_five_new_white 带右上豁口）；5.3.21 那版还把福利行/一年卡 gone
+
+| 资源 | 内容 | 处理 |
+|---|---|---|
+| `0x7f0a3378` | 60dp 行：「福利与活动」\|「会员中心」 | `setVisibility(GONE)` |
+| `0x7f0a3379` | 卡片外壳（字段 `K`） | **不置 GONE、不动 LayoutParams**，只把子 View（3 个 ViewStub）全部 GONE，wrap_content 自然塌到 0；margin（10dp / 14.5dp）保留 |
+| `0x7f0a3377` | `userMainLayout_bg_wrapper`（HomeCardConstraintLayout，字段 `G`，头像昵称区白色卡片底框） | v1.5.1 起 GONE（只藏这层背景；`o(I)`/`cardBackgroundEnabled` 不动，3379 保留 margin，头像底部不会被裁） |
+| `0x7f0a33cf` | `user_invite_friend_new_ui_container`（「1年卡 邀好友送VIP」浮层，字段 `H`） | GONE |
+| `0x7f0a33d0` / `0x7f0a33d1` | 「邀请好友送VIP」文字 / 浮层文字 | GONE |
+
+- hook `MineMainFragment.onViewCreated` / `onResume` / `onFragmentResume` / `Ne()` after（`Ne()` 是头样式刷新，必须盖在它后面）
+- 不动二级 tab「音乐 / AI作品 / 社区」（裁 `T9()/B5()` 会导致我的页 tab+内容空白，已弃）
+- 5.3.21 对照：5.3.21 的 `Ne()` 是 `o(0)`（全圆角卡），5.3.4 官方改成 `o(2)`（带右上豁口卡）
 
 `NoFreeEntry.java`：`ListenFreeEntry` 免字入口四个开关恒 false
 - `ListenFreeEntry.q()Z`（static 桥）
 - `ListenFreeEntry$Companion.canShowEntry()Z` / `canShowEntry(boolean)Z`
-- `ListenFreeEntryV5HomePage$Companion.canShowEntry()Z`（首页 V5，E()/r()/b(FF) 先问它）
+- `ListenFreeEntryV5HomePage$Companion.canShowEntry()Z`（首页 V5）
 - 我的页免模板进度条（`mine.p0.g()` / `mine.b.b()` 依赖 `q()`）随之为 false
 
-## 去发现页下拉二楼 / 消消乐（v1.5.2 起）
+### 去发现页下拉二楼 / 消消乐（NoSecondFloor，v1.5.2 起）
 
-`NoSecondFloor.java`：5.3.4 二楼行为类在 `com.kugou.android.app.home.discovery.behaviors` 子包。
+5.3.4 二楼行为类在 `com.kugou.android.app.home.discovery.behaviors` 子包：
+
 - `PullStatusBehavior.onDependentViewChanged(CoordinatorLayout,View,View)Z` after：下拉超过 `ENTRY_FLOOR` 时字段 `k` 5→3（停在「释放刷新」，不进二楼）
 - `PullStatusBehavior.C()V`（private）入口短路
 - `SecondFloorContainerBehavior.onLayoutChild` / `onDependentViewChanged` after：字段 `l`（二楼容器）强制 GONE + alpha 0
-- `com.kugou.android.app.home.discovery.floor.b.i()V`（private）：把 ChannelMainFragment / ChannelFreeModeFragment add 进二楼容器的总入口，短路
+- `com.kugou.android.app.home.discovery.floor.b.i()V`（private）把 ChannelMainFragment / ChannelFreeModeFragment add 进二楼容器的总入口，短路
 
-## 发现页精简（v1.6.0 ~ v1.6.1）
+### 发现页精简（v1.6.0 ~ v1.6.1）
 
-### NoFreeListenTab.java · 去顶部「免费听」tab
+#### NoFreeListenTab · 去顶部「免费听」tab
+
 5.3.4 `MusicFragment` 顶部三 tab：`H=0` 发现 / `I=1` 免费听（`AIFreeListenFragment`，按钮字段 `g`=`kg_music_c_button`）/ `J=2` 乐库。
+
 - `MusicFragment.le()I` 恒返回 0（默认落发现）
-- `SwipeDelegate$ViewPageAdapter.C(ArrayList,ArrayList,int)` 之前：从 fragments 删 `AIFreeListenFragment` 并同下标删 titles；静态字段改写 `I=-1`、`J=1`（乐库=过滤后的第 2 页）
+- `SwipeDelegate$ViewPageAdapter.C(ArrayList,ArrayList,int)` 之前：从 fragments 删 `AIFreeListenFragment` 并同下标删 titles；静态字段改写 `I=-1`、`J=1`
 - `MusicFragment.onViewCreated` / `Re(int)` after：隐藏字段 `g`（免费听按钮）
 - `a0.z(int,float)` after：顶部按钮滚动显隐控制器会把 `a0.i`（=kg_music_c_button）重新 `setVisibility(0)`，再压回 GONE
 - `MusicFragment.Le()`（免费听按钮点击）短路，防 `I=-1` 越界
 
-### NoFloatingPlus.java · 去右下角悬浮加号
+#### NoFloatingPlus · 去右下角悬浮加号
+
 5.3.4 `DiscoveryBaseFragment`：`K`=是否显示悬浮加号，`J`=`ViewUtils.a(getView(), discovery_more_layout 0x7f0a0a44)`。
+
 - hook `DiscoveryBaseFragment.Ie()V`（initStatusViews）/ `Se()V` / `DiscoveryBaseFragment$q.b()V` after：`K=false` + `J` GONE
 - 关键坑：运行时对象是子类 `DiscoveryFragment5`，`K/J` 字段声明在父类 `DiscoveryBaseFragment`，`getDeclaredField` 查不到（必须沿继承链找）
 
-### NoCards.java · 去频道推荐 / 概念实验室卡 / 广告大图卡
-- `DiscoveryCardInfo.b()Ljava/util/List;`（默认卡片列表，Sword 包着）过滤 `3104`(0xc20 频道推荐) / `3106`(0xc22 概念实验室)
+#### NoCards · 去频道推荐 / 概念实验室卡 / 广告大图卡
+
+- `DiscoveryCardInfo.b()Ljava/util/List;`（默认卡片列表）过滤 `3104`(0xc20 频道推荐) / `3106`(0xc22 概念实验室)
 - `DiscoveryCardInfo$Companion.getCardList()` 后同过滤
 - `DiscoveryRec2Adapter.setData(List)` 前按 `ub.e.a`→`DiscoveryCardInfo.a`(cardID) 过滤服务端/缓存卡片，额外过滤 `101`(0x65 `CardAdsViewHolder` 广告卡：内含 `DiscoveryAdsBannerAdapter` 创建的 `R.id.acr`=`channel_search_banner_cover` 0x7f0a05dd 大图 banner 986×370)
 
-## 搜索页去主 Banner（v1.7.0 起，v1.7.1 修正）
+### 搜索页去主 Banner（SearchBannerTrim，v1.7.0 起 / v1.7.1 修正）
 
-`SearchBannerTrim.java`：5.3.4 搜索页（激活页）顶部轮播大图，item 是 `ImageView R.id.acr`（= `channel_search_banner_cover` 0x7f0a05dd，986×179）。
+5.3.4 搜索页（激活页）顶部轮播大图，item 是 `ImageView R.id.acr`（= `channel_search_banner_cover` 0x7f0a05dd，986×179）。
 宿主坐标 `com.kugou.android.netmusic.search.rec.controller.SearchBannerController`：
 
 | 字段/方法 | 含义 |
@@ -187,17 +245,29 @@ hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` a
 拦掉 `T()` → `i` 停在默认 0 → 排在后面的 `SearchChannelController.j()` 永远不被调用 → 推荐 tab + 瀑布流不显示。
 所以只短接 `j()`，让 `ResultChecker` 循环正常走到 id=3。
 
+---
+
 ## 目录
 
 ```
 app/src/main/java/com/kugoulite/module/
   MainHook.java        入口（onPackageLoaded → install）
   SignatureBypass.java 过签全部 hook
-  AdBlock.java / VipAutoClaim.java / DownloadDecrypt.java / AiUnlock.java
-  MineEarnTab.java / SpeedUp.java / GuideKill.java / SettingsTrim.java
-  MineTrim.java / NoFreeEntry.java / NoSecondFloor.java
-  NoFreeListenTab.java / NoFloatingPlus.java / NoCards.java
-  SearchBannerTrim.java
+  AdBlock.java         去广告规则表
+  VipAutoClaim.java    自动领取会员
+  DownloadDecrypt.java 下载解密
+  AiUnlock.java        AI 歌曲解锁
+  MineEarnTab.java     我的页去赚钱入口
+  SpeedUp.java         启动/响应加速
+  GuideKill.java       去首次引导
+  SettingsTrim.java    精简设置页
+  MineTrim.java        我的页精简
+  NoFreeEntry.java     去「免」字
+  NoSecondFloor.java   去下拉二楼 / 消消乐
+  NoFreeListenTab.java 去免费听 tab
+  NoFloatingPlus.java  去悬浮加号
+  NoCards.java         发现页卡片过滤
+  SearchBannerTrim.java 搜索页去主 Banner
 app/src/main/resources/META-INF/xposed/
   module.prop  scope.list  java_init.list
 ```
@@ -210,12 +280,6 @@ GitHub Actions 复用 `zxvcbn123456/build-env` 的 Android 流水线（`.github/
 - 产物：run 页面 Artifacts → `build-android-N` 里的 `app-release.apk`
 
 本地：`./gradlew :app:assembleRelease`（需 JDK 17、Android SDK 35）。
-
-## 安装
-
-1. 装模块 APK；
-2. 框架（LSPosed / HKP 等）启用模块，作用域勾 `com.kugou.android.lite`；
-3. 强停酷狗概念版后重开。
 
 ## 日志
 
