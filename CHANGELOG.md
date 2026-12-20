@@ -2,6 +2,13 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.9.0 — 2026-12-20
+
+- **新增**：蝰蛇音效「3D丽音Plus」解锁（`EqUnlock`）
+  - `d.b0(JZI)Z` 特权闸门：返回 false 且 `h0==-16`（A18 3D丽音Plus）→ 强制 true，其它 VIP 音效不动
+  - `com.kugou.android.app.eq.i.a()Z`（设备支持 Support3DPlus）→ 恒 true
+- versionCode 30
+
 ## v1.8.4 — 2026-12-20
 
 - **调整**：签名密钥更换为 `com.kugou.lite.DeepSeek.p12`（CN=com.kugou.lite.DeepSeek，V2）

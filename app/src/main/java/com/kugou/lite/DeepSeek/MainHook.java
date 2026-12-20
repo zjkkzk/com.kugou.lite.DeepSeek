@@ -123,5 +123,10 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "ShareTrim install failed", t);
         }
+        try {
+            EqUnlock.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "EqUnlock install failed", t);
+        }
     }
 }

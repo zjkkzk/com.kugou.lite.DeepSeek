@@ -20,7 +20,7 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugou.lite.DeepSeek` · 入口：`com.kugou.lite.DeepSeek.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.8.4**（versionCode 29）
+- 当前版本：**v1.9.0**（versionCode 30）
 - 固定签名：仓库内置 `com.kugou.lite.DeepSeek.p12` + `keystore.properties`（CN=com.kugou.lite.DeepSeek，V2）
 
 ## 功能一览
@@ -45,6 +45,7 @@
 | 搜索页 | 去顶部主 Banner（`R.id.acr`） | `SearchBannerTrim.java` | v1.7.0 |
 | 分享 | 微信分享 → 系统分享（ACTION_SEND） | `WxShareBridge.java` | v1.8.1 |
 | 分享 | 去分享面板里的「微信状态」项 | `ShareTrim.java` | v1.8.2 |
+| 音效 | 蝰蛇音效「3D丽音Plus」解锁（A18 / h0=-16） | `EqUnlock.java` | v1.9.0 |
 
 ## 下载与安装
 
@@ -283,6 +284,25 @@ URL 六种提取全做：`WXWebpageObject.webpageUrl` / `WXMusicObject.musicUrl`
 
 ---
 
+### 蝰蛇音效 3D丽音Plus 解锁（EqUnlock，v1.9.0 起）
+
+3D丽音Plus = 官方音效 id `A18`（`ViperOfficialEffect.f0()`），`h0() == -16`（`d.C("A18")` → `EQFunctionUtil.s(-16)`）。
+
+点击「使用」的链路：`ViperOfficialHorizonAdapter$b` → `ViperMainFragment$c.b(View,int)` → `com.kugou.android.app.eq.fragment.viper.d.s("官方音效", effect)`：
+
+- `state==2` → `q0()==1`（VIP 音效）→ `h0==-16` → `d.b0(JZI)Z` 特权闸门
+  - `h0==-16` 时要求 `n90.f.q().u()==true`（杜比特权）或 `com.kugou.android.app.eq.utils.a.a(2)==10`，否则弹 FeeEqDialog 并 `return false`
+- 之后 `com.kugou.android.app.eq.i.a()Z` 为 false 会 toast「当前版本不支持该音效」并 return（设备支持：策略 + AB 开关 `Support3DPlus`）
+
+处理（只放 3D丽音Plus 一条，其它 VIP 音效不动）：
+
+1. hook `d.b0(long,boolean,int)`：返回值 false 且 `h0==-16` → 强制 `true`
+2. hook `com.kugou.android.app.eq.i.a()Z` → 恒 `true`
+
+日志：`equnlock install done: hooks=2`、`equnlock gate open: 3D丽音Plus h0=-16`。
+
+---
+
 ## 目录
 
 ```
@@ -306,6 +326,7 @@ app/src/main/java/com/kugou/lite/DeepSeek/
   SearchBannerTrim.java 搜索页去主 Banner
   WxShareBridge.java   微信分享转系统分享
   ShareTrim.java       分享面板去「微信状态」
+  EqUnlock.java        蝰蛇音效 3D丽音Plus 解锁
 app/src/main/resources/META-INF/xposed/
   module.prop  scope.list  java_init.list
 ```
