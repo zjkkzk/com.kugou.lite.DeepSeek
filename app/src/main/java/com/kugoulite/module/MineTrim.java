@@ -10,28 +10,43 @@ import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
 /**
- * 酷狗概念版 5.3.4 我的页 · 去「福利与活动 / 会员中心」卡片（v1.4.0）。
+ * 酷狗概念版 5.3.4 我的页精简（v1.4.1）。
  *
- * 目标布局 res/z/af0.xml（我的页头部）：
- *   0x7f0a3379 HomeCardConstraintLayout  卡片外壳（MineMainFragment 字段 K；wrap_content）
- *   0x7f0a3378 ConstraintLayout 60dp     「福利与活动」（左）/「会员中心」（右）那一行
- *   3379 里另有 3 个 ViewStub：0x7f0a0d92 / 0x7f0a2035(visible,30dp,aya.xml) / 0x7f0a2038
+ * 目标布局 res/z/af0.xml（资源名 aez，被 kg_mine_main_fragment=abu.xml include）：
  *
- * 做法（不把 3379 本体置 GONE，避免影响持它的字段 K 的代码）：
- *   1) 3378 setVisibility(GONE)
- *   2) 3379 的每个直接子 View（含 ViewStub）全部 setVisibility(GONE) → 3379 wrap_content 自然塌到 0
- *   3) 3379 的 LayoutParams height 置 0，并清掉上下 margin（10dp / 14.5dp）
- * hook MineMainFragment 的 onViewCreated / onResume / onFragmentResume 之后执行（幂等）。
+ * A. 「福利与活动 / 会员中心」卡片（v1.4.0）
+ *    0x7f0a3378 userMainLayout_func_content（60dp 行）→ GONE
+ *    0x7f0a3379 userMainLayout_func_content_wrapper（外壳，MineMainFragment 字段 K）：
+ *      子 View（含 3 个 ViewStub）全部 GONE + height=0 + 清 margin，不置 GONE
+ *
+ * B. 「1年卡 邀好友送VIP」浮层 + 头像昵称区的白色卡片底框（v1.4.1）
+ *    0x7f0a3377 userMainLayout_bg_wrapper（HomeCardConstraintLayout，字段 G）
+ *      → setVisibility(GONE) + setCardBackgroundEnabled(false)（Ne() 里会 setVisibility(VISIBLE)+o(2)(带豁口白卡)）
+ *    0x7f0a33cf user_invite_friend_new_ui_container（浮层容器，字段 H）→ GONE
+ *    0x7f0a33d0 user_invite_friend_win_vip（「邀请好友送VIP」行文字，字段 v）→ GONE
+ *    0x7f0a33d1 user_invite_friend_win_vip_new（浮层里「一年卡…」文字）→ GONE
+ *
+ * hook：MineMainFragment.onViewCreated / onResume / onFragmentResume / Ne() 之后执行（幂等）。
+ * Ne() 是 5.3.4 的头部样式/显隐更新函数（F=getMyNewStyle() 决定 G 显隐、o(2)、H 显隐等），
+ * 所以 Ne() 之后必须再盖一次。
  */
 public final class MineTrim {
 
     private static final String TAG = MainHook.TAG;
     private static final String MINE = "com.kugou.android.app.home.mine.MineMainFragment";
 
-    /** res/z/af0.xml：福利与活动 / 会员中心 卡片外壳 */
+    /** res/z/af0.xml：福利与活动 / 会员中心 卡片外壳（字段 K） */
     private static final int ID_FUNC_CONTENT_WRAPPER = 0x7f0a3379;
     /** res/z/af0.xml：福利与活动（左）| 会员中心（右）那一行 60dp */
     private static final int ID_FUNC_CONTENT = 0x7f0a3378;
+    /** 头像昵称区的白色卡片底框（HomeCardConstraintLayout，字段 G） */
+    private static final int ID_BG_WRAPPER = 0x7f0a3377;
+    /** 「1年卡 邀好友送VIP」浮层容器（字段 H） */
+    private static final int ID_INVITE_CONTAINER = 0x7f0a33cf;
+    /** 「邀请好友送VIP」行文字（字段 v） */
+    private static final int ID_INVITE_TEXT = 0x7f0a33d0;
+    /** 浮层里「一年卡 邀好友送VIP」文字 */
+    private static final int ID_INVITE_TEXT_NEW = 0x7f0a33d1;
 
     private static XposedModule sXposed;
     private static volatile boolean sHiddenLogged = false;
@@ -59,9 +74,9 @@ public final class MineTrim {
                     .intercept(chain -> {
                         Object r = chain.proceed();
                         try {
-                            hideCard(chain.getThisObject(), "onViewCreated");
+                            hideAll(chain.getThisObject(), "onViewCreated");
                         } catch (Throwable t) {
-                            log("minetrim hide card failed: " + t);
+                            log("minetrim hide failed: " + t);
                         }
                         return r;
                     });
@@ -79,9 +94,9 @@ public final class MineTrim {
                         .intercept(chain -> {
                             Object r = chain.proceed();
                             try {
-                                hideCard(chain.getThisObject(), name);
+                                hideAll(chain.getThisObject(), name);
                             } catch (Throwable t) {
-                                log("minetrim hide card failed: " + t);
+                                log("minetrim hide failed: " + t);
                             }
                             return r;
                         });
@@ -91,11 +106,30 @@ public final class MineTrim {
             }
         }
 
+        // 3) Ne()：头部样式/显隐刷新（G 显隐 + o(2)、H 显隐、v/I 文字等）→ 之后覆盖
+        try {
+            Method ne = mine.getDeclaredMethod("Ne");
+            xposed.hook(ne)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object r = chain.proceed();
+                        try {
+                            hideAll(chain.getThisObject(), "Ne");
+                        } catch (Throwable t) {
+                            log("minetrim hide failed(Ne): " + t);
+                        }
+                        return r;
+                    });
+            n++;
+        } catch (Throwable t) {
+            log("minetrim hook Ne failed: " + t);
+        }
+
         log("minetrim install done: hooks=" + n);
     }
 
-    /** Fragment.getView()（反射取，模块不依赖 androidx）→ 隐藏卡片 */
-    private static void hideCard(Object fragment, String from) {
+    /** Fragment.getView()（反射取，模块不依赖 androidx）→ 隐藏卡片 / 浮层 / 卡底 */
+    private static void hideAll(Object fragment, String from) {
         if (fragment == null) return;
         Object v;
         try {
@@ -108,24 +142,28 @@ public final class MineTrim {
         if (!(v instanceof View)) return;
         View root = (View) v;
 
+        boolean changed = false;
+
+        // A1) 福利与活动 | 会员中心 一行
         View content = root.findViewById(ID_FUNC_CONTENT);
         if (content != null && content.getVisibility() != View.GONE) {
             content.setVisibility(View.GONE);
+            changed = true;
         }
 
+        // A2) 外壳（不置 GONE）：子 View 全 GONE + height 0 + 清 margin
         View wrapper = root.findViewById(ID_FUNC_CONTENT_WRAPPER);
         if (wrapper != null) {
-            // 子 View（含 3 个 ViewStub）全部 GONE → wrapper（wrap_content）塌到 0
             if (wrapper instanceof ViewGroup) {
                 ViewGroup vg = (ViewGroup) wrapper;
                 for (int i = 0; i < vg.getChildCount(); i++) {
                     View child = vg.getChildAt(i);
                     if (child != null && child.getVisibility() != View.GONE) {
                         child.setVisibility(View.GONE);
+                        changed = true;
                     }
                 }
             }
-            // 高度 0 + 清 margin
             try {
                 ViewGroup.LayoutParams lp = wrapper.getLayoutParams();
                 if (lp != null) {
@@ -147,10 +185,36 @@ public final class MineTrim {
             } catch (Throwable t) {
                 log("minetrim lp fix failed: " + t);
             }
-            if (!sHiddenLogged) {
-                sHiddenLogged = true;
-                log("minetrim card hidden(" + from + ") wrapper=" + ID_FUNC_CONTENT_WRAPPER);
+        }
+
+        // B1) 头像昵称区的白色卡片底框（HomeCardConstraintLayout，字段 G）
+        View bg = root.findViewById(ID_BG_WRAPPER);
+        if (bg != null) {
+            if (bg.getVisibility() != View.GONE) {
+                bg.setVisibility(View.GONE);
+                changed = true;
             }
+            try {
+                Method m = bg.getClass().getMethod("setCardBackgroundEnabled", boolean.class);
+                m.invoke(bg, false);
+            } catch (Throwable t) {
+                // 方法不在/签名变了都不影响隐藏
+            }
+        }
+
+        // B2) 1年卡 邀好友送VIP 浮层 + 文字
+        int[] inviteIds = {ID_INVITE_CONTAINER, ID_INVITE_TEXT, ID_INVITE_TEXT_NEW};
+        for (int id : inviteIds) {
+            View iv = root.findViewById(id);
+            if (iv != null && iv.getVisibility() != View.GONE) {
+                iv.setVisibility(View.GONE);
+                changed = true;
+            }
+        }
+
+        if (changed && !sHiddenLogged) {
+            sHiddenLogged = true;
+            log("minetrim hidden(" + from + ") wrapper=" + ID_FUNC_CONTENT_WRAPPER + " bg=" + ID_BG_WRAPPER);
         }
     }
 
