@@ -1,15 +1,15 @@
 <div align="center">
 
-# KuGouLiteModule
+# com.kugou.lite.DeepSeek
 
 **酷狗概念版 5.3.4 的 LSPosed / libxposed API 102 模块**
 
-[![Release](https://img.shields.io/github/v/release/zxvcbn123456/KuGouLiteModule?style=flat-square)](https://github.com/zxvcbn123456/KuGouLiteModule/releases)
-[![Build](https://github.com/zxvcbn123456/KuGouLiteModule/actions/workflows/build.yml/badge.svg)](https://github.com/zxvcbn123456/KuGouLiteModule/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/zxvcbn123456/com.kugou.lite.DeepSeek?style=flat-square)](https://github.com/zxvcbn123456/com.kugou.lite.DeepSeek/releases)
+[![Build](https://github.com/zxvcbn123456/com.kugou.lite.DeepSeek/actions/workflows/build.yml/badge.svg)](https://github.com/zxvcbn123456/com.kugou.lite.DeepSeek/actions/workflows/build.yml)
 [![Target](https://img.shields.io/badge/target-com.kugou.android.lite%205.3.4-blue?style=flat-square)](#)
 [![API](https://img.shields.io/badge/libxposed-API%20102-orange?style=flat-square)](#)
 
-[⬇️ 下载最新版](https://github.com/zxvcbn123456/KuGouLiteModule/releases/latest) · [📄 更新日志](CHANGELOG.md) · [🔧 功能明细](#功能明细)
+[⬇️ 下载最新版](https://github.com/zxvcbn123456/com.kugou.lite.DeepSeek/releases/latest) · [📄 更新日志](CHANGELOG.md) · [🔧 功能明细](#功能明细)
 
 </div>
 
@@ -48,7 +48,7 @@
 
 ## 下载与安装
 
-1. 到 [Releases](https://github.com/zxvcbn123456/KuGouLiteModule/releases/latest) 下载 `KuGouLiteModule_<版本>.apk`；
+1. 到 [Releases](https://github.com/zxvcbn123456/com.kugou.lite.DeepSeek/releases/latest) 下载 `com.kugou.lite.DeepSeek_<版本>.apk`；
 2. 安装模块 APK；
 3. 框架（LSPosed / HKP 等）启用模块，作用域勾选 `com.kugou.android.lite`；
 4. 强停酷狗概念版后重开。

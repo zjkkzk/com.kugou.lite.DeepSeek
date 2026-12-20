@@ -1,7 +1,7 @@
 name=酷狗概念版模块
 description=酷狗概念版 5.3.4 过签：PackageManager 签名伪装为原版 + DetectUtils/cmic/libj 校验绕过
 author=zxvcbn123456
-source=https://github.com/zxvcbn123456/KuGouLiteModule
+source=https://github.com/zxvcbn123456/com.kugou.lite.DeepSeek
 minApiVersion=102
 targetApiVersion=102
 staticScope=true

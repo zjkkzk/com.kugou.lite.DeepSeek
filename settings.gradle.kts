@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "KuGouLiteModule"
+rootProject.name = "com.kugou.lite.DeepSeek"
 include(":app")
