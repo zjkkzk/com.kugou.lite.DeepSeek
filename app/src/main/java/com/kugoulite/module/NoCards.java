@@ -38,6 +38,7 @@ public final class NoCards {
 
     private static final int CARD_CHANNEL_REC = 3104; // 0xc20 频道推荐
     private static final int CARD_LAB = 3106;         // 0xc22 概念实验室
+    private static final int CARD_ADS = 101;          // 0x65 广告 banner 卡（CardAdsViewHolder，内含 R.id.acr 大图）
 
     private static XposedModule sXposed;
 
@@ -124,7 +125,7 @@ public final class NoCards {
                 Object o = list.get(i);
                 if (o instanceof Integer) {
                     int id = (Integer) o;
-                    if (id == CARD_CHANNEL_REC || id == CARD_LAB) {
+                    if (isFilteredCardId(id)) {
                         removeAt(list, i);
                         removed = true;
                     }
@@ -153,9 +154,11 @@ public final class NoCards {
         try {
             Object info = null;
             try {
-                Field f = item.getClass().getDeclaredField("a");
-                f.setAccessible(true);
-                info = f.get(item);
+                Field f = findField(item.getClass(), "a");
+                if (f != null) {
+                    f.setAccessible(true);
+                    info = f.get(item);
+                }
             } catch (Throwable ignored) {
             }
             if (info == null) {
@@ -170,9 +173,11 @@ public final class NoCards {
 
             int cardId = -999;
             try {
-                Field f = info.getClass().getDeclaredField("a");
-                f.setAccessible(true);
-                cardId = f.getInt(info);
+                Field f = findField(info.getClass(), "a");
+                if (f != null) {
+                    f.setAccessible(true);
+                    cardId = f.getInt(info);
+                }
             } catch (Throwable ignored) {
             }
             if (cardId == -999) {
@@ -184,7 +189,7 @@ public final class NoCards {
                 } catch (Throwable ignored) {
                 }
             }
-            if (cardId == CARD_CHANNEL_REC || cardId == CARD_LAB) {
+            if (isFilteredCardId(cardId)) {
                 log("drop card id=" + cardId);
                 return true;
             }
@@ -192,6 +197,21 @@ public final class NoCards {
             log("isHiddenCardItem failed: " + t);
         }
         return false;
+    }
+
+    private static boolean isFilteredCardId(int id) {
+        return id == CARD_CHANNEL_REC || id == CARD_LAB || id == CARD_ADS;
+    }
+
+    private static Field findField(Class<?> c, String name) {
+        while (c != null) {
+            try {
+                return c.getDeclaredField(name);
+            } catch (Throwable ignored) {
+                c = c.getSuperclass();
+            }
+        }
+        return null;
     }
 
     private static void log(String msg) {

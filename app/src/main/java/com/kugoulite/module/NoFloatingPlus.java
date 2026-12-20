@@ -31,6 +31,7 @@ public final class NoFloatingPlus {
     private static final int ID_MORE_LAYOUT = 0x7f0a0a44;
 
     private static XposedModule sXposed;
+    private static volatile boolean sDiagLogged = false;
 
     private NoFloatingPlus() {
     }
@@ -54,7 +55,12 @@ public final class NoFloatingPlus {
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         Object r = chain.proceed();
-                        hidePlus(chain.getThisObject(), "Ie");
+                        Object self = chain.getThisObject();
+                        hidePlus(self, "Ie");
+                        if (!sDiagLogged) {
+                            sDiagLogged = true;
+                            log("Ie diag: " + describe(self));
+                        }
                         return r;
                     });
             n++;
@@ -116,27 +122,32 @@ public final class NoFloatingPlus {
     private static void hidePlus(Object fragment, String where) {
         if (fragment == null) return;
         try {
-            // K=false
+            // K=false（字段在父类 DiscoveryBaseFragment，运行时 getClass() 是子类 DiscoveryFragment5，
+            // 必须沿继承链找，否则 getDeclaredField 抛 NoSuchFieldException 被吞）
             try {
-                Field k = fragment.getClass().getDeclaredField("K");
-                k.setAccessible(true);
-                if (k.getBoolean(fragment)) {
-                    k.setBoolean(fragment, false);
+                Field k = findField(fragment.getClass(), "K");
+                if (k != null) {
+                    k.setAccessible(true);
+                    if (k.getBoolean(fragment)) {
+                        k.setBoolean(fragment, false);
+                    }
                 }
             } catch (Throwable ignored) {
             }
             // J → GONE
             View target = null;
             try {
-                Field j = fragment.getClass().getDeclaredField("J");
-                j.setAccessible(true);
-                Object v = j.get(fragment);
-                if (v instanceof View) target = (View) v;
+                Field j = findField(fragment.getClass(), "J");
+                if (j != null) {
+                    j.setAccessible(true);
+                    Object v = j.get(fragment);
+                    if (v instanceof View) target = (View) v;
+                }
             } catch (Throwable ignored) {
             }
             if (target == null) {
                 // 兜底：按资源 id 在 View 字段里找
-                for (Field f : fragment.getClass().getDeclaredFields()) {
+                for (Field f : allFields(fragment.getClass())) {
                     if (!View.class.isAssignableFrom(f.getType())) continue;
                     try {
                         f.setAccessible(true);
@@ -156,6 +167,55 @@ public final class NoFloatingPlus {
         } catch (Throwable t) {
             log("hidePlus failed (" + where + "): " + t);
         }
+    }
+
+    private static String describe(Object fragment) {
+        try {
+            StringBuilder sb = new StringBuilder("cls=").append(fragment.getClass().getName());
+            Field k = findField(fragment.getClass(), "K");
+            if (k != null) {
+                k.setAccessible(true);
+                sb.append(" K=").append(k.getBoolean(fragment));
+            } else {
+                sb.append(" K=<null>");
+            }
+            Field j = findField(fragment.getClass(), "J");
+            if (j != null) {
+                j.setAccessible(true);
+                Object v = j.get(fragment);
+                if (v instanceof View) {
+                    sb.append(" J.vis=").append(((View) v).getVisibility())
+                            .append(" J.id=").append(Integer.toHexString(((View) v).getId()));
+                } else {
+                    sb.append(" J=<null>");
+                }
+            } else {
+                sb.append(" J=<nofield>");
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return "describe failed: " + t;
+        }
+    }
+
+    private static Field findField(Class<?> c, String name) {
+        while (c != null) {
+            try {
+                return c.getDeclaredField(name);
+            } catch (Throwable ignored) {
+                c = c.getSuperclass();
+            }
+        }
+        return null;
+    }
+
+    private static java.util.List<Field> allFields(Class<?> c) {
+        java.util.List<Field> out = new java.util.ArrayList<>();
+        while (c != null && c != Object.class) {
+            for (Field f : c.getDeclaredFields()) out.add(f);
+            c = c.getSuperclass();
+        }
+        return out;
     }
 
     private static void log(String msg) {

@@ -36,6 +36,8 @@ public final class NoFreeListenTab {
             "com.kugou.android.common.delegate.SwipeDelegate$ViewPageAdapter";
     private static final String FREE_FRAGMENT =
             "com.kugou.android.app.home.discovery.aifreelisten.AIFreeListenFragment";
+    /** 顶部按钮皮肤/滚动显隐控制器（a0.z(IF) 按滚动位置把 h/i/j 三个按钮 setVisibility(0/8)） */
+    private static final String TOP_CTRL = "com.kugou.android.app.home.discovery.a0";
 
     private static XposedModule sXposed;
     private static ClassLoader sCl;
@@ -132,6 +134,35 @@ public final class NoFreeListenTab {
             log("hook MusicFragment.Le failed: " + t);
         }
 
+        // 6) a0.z(IF) after：滚动时会把 kg_music_c_button(字段 i) 重新 setVisibility(0)，这里再压回 GONE
+        try {
+            Class<?> ctrl = Class.forName(TOP_CTRL, false, cl);
+            Method z = ctrl.getDeclaredMethod("z", int.class, float.class);
+            xposed.hook(z)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object r = chain.proceed();
+                        try {
+                            Object self = chain.getThisObject();
+                            Field f = findField(self.getClass(), "i");
+                            if (f != null) {
+                                f.setAccessible(true);
+                                Object v = f.get(self);
+                                if (v instanceof View && ((View) v).getVisibility() != View.GONE) {
+                                    ((View) v).setVisibility(View.GONE);
+                                    log("free listen button hidden (a0.z)");
+                                }
+                            }
+                        } catch (Throwable t) {
+                            log("hide a0.i failed: " + t);
+                        }
+                        return r;
+                    });
+            n++;
+        } catch (Throwable t) {
+            log("hook a0.z failed: " + t);
+        }
+
         log("nofreelistentab install done: hooks=" + n);
     }
 
@@ -188,7 +219,8 @@ public final class NoFreeListenTab {
     private static void hideFreeButton(Object fragment, String where) {
         if (fragment == null) return;
         try {
-            Field f = fragment.getClass().getDeclaredField("g");
+            Field f = findField(fragment.getClass(), "g");
+            if (f == null) return;
             f.setAccessible(true);
             Object v = f.get(fragment);
             if (v instanceof View) {
@@ -201,6 +233,17 @@ public final class NoFreeListenTab {
         } catch (Throwable t) {
             log("hideFreeButton failed (" + where + "): " + t);
         }
+    }
+
+    private static Field findField(Class<?> c, String name) {
+        while (c != null) {
+            try {
+                return c.getDeclaredField(name);
+            } catch (Throwable ignored) {
+                c = c.getSuperclass();
+            }
+        }
+        return null;
     }
 
     private static void log(String msg) {
