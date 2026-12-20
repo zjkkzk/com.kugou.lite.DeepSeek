@@ -2,6 +2,14 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.9.3 — 2026-12-20
+
+- **修复**：我的会员 H5 精简过度（整页空白）
+  - 撤掉关键词上爬隐藏 + `#contentMainWrap` 子节点 keep 兜底（非 VIP 用户 header 文案「你还不是概念版VIP」没有「总时长」→ header 连 `vipCardSwiper` 一起被藏）
+  - 只按 class 删：`Content_wrap` / `Content_rightArea` / `bottomWrap` / `HelpInfo` / `activityList`
+  - 保留：`Index_header`（头像昵称+会员状态）、`#vipCardSwiper` 会员卡片轮播
+- versionCode 33
+
 ## v1.9.2 — 2026-12-20
 
 - **新增**：彻底禁更新（`NoUpdate`）

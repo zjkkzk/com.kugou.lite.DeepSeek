@@ -10,18 +10,26 @@ import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
 /**
- * 酷狗概念版 5.3.4「我的会员」H5 页精简（v1.9.1）。
+ * 酷狗概念版 5.3.4「我的会员」H5 页精简（v1.9.1 起，v1.9.3 修正过度精简）。
  *
  * 我的会员页 = VipFelxoWebFragment 载的 Felxo H5：
- *   https://h5.kugou.com/vip/v-e101c64d/vipAnd.html （会员中心主页；5.3.21 同模板 v-e101c64d）
+ *   https://h5.kugou.com/vip/v-e101c64d/vipAnd.html （概念版会员页面，模板 1.41.1 / newVipCenter）
  * 注入点：com.kugou.android.useraccount.vippage.VipFelxoWebFragment$c0
  *   .onPageFinished(com.tencent.smtt.sdk.WebView, String)
  *   （TBS X5 WebView，模块无 sdk 依赖 → 反射调 loadUrl 注入 JS）
  *
- * 删（沿用 5.3.21 的 DOM 清单）：Content_wrap（概念版VIP畅享10项特权）/
- *   Content_rightArea（头像挂件·开屏样式）/ bottomWrap（底部开通会员悬浮钮）/
- *   HelpInfo（帮助说明·协议）/ activityList 等（元宝·领特权·热门活动·学生会员·开年卡…）
- * 保留：Index_header（头像昵称 + 会员总时长）、#vipCardSwiper（会员卡片轮播）
+ * 删（按 class，5.3.21 同款清单）：
+ *   Content_wrap（「概念版VIP畅享10项特权」/ 权益对比 / 广告位，CSS modules 类名 Content_wrap__7N6ES）
+ *   Content_rightArea（头像挂件·开屏样式）/ bottomWrap（底部开通会员悬浮钮）
+ *   HelpInfo（帮助说明·协议）/ activityList 等活动块
+ * 保留（不动）：Index_header（头像+昵称+会员状态；class Index_header__2lr9D）
+ *   #vipCardSwiper（会员卡片轮播；class Index_vipCardSwiper__1saZ5 swiper-container）
+ *
+ * v1.9.3 修正：v1.9.1 还有两段兜底（①关键词块上爬隐藏 ②遍历 #contentMainWrap 的子节点、
+ *   keep 条件依赖文本「总时长」/swiper/vipCard）——新版页面非 VIP 用户的 header 文案是
+ *   「你还不是概念版VIP」没有「总时长」，className 是 Index_header__2lr9D 也不含 swiper →
+ *   header 连同里面的 vipCardSwiper 被整块 display:none → 整页空白。
+ *   现在只保留按 class 的精确删除，不再按文本/子节点兜底。
  */
 public final class VipPageTrim {
 
@@ -37,43 +45,12 @@ public final class VipPageTrim {
             "(function(){"
             + "if(window.__k){return}window.__k=1;"
             + "function h(e){if(!e)return;try{e.style.setProperty('display','none','important')}catch(x){}}"
-            + "function run(){"
-            + "try{"
-            + "var a=['[class*=Content_wrap]','[class*=Content_rightArea]','[class*=bottomWrap]',"
+            + "var SEL=['[class*=Content_wrap]','[class*=Content_rightArea]','[class*=bottomWrap]',"
             + "'[class*=HelpInfo]','[class*=activityList]','[class*=ActivityList]','[class*=activityWrap]'];"
-            + "for(var i=0;i<a.length;i++){var n=document.querySelectorAll(a[i]);"
+            + "function run(){try{"
+            + "for(var i=0;i<SEL.length;i++){var n=document.querySelectorAll(SEL[i]);"
             + "for(var j=0;j<n.length;j++){h(n[j])}}"
-            + "var K=['元宝','领特权','热门活动','每日仅需','学生会员','开年卡','瓜分',"
-            + "'下载元宝','头像挂件','开屏样式','帮助与反馈'];"
-            + "var q=document.querySelectorAll('div,section,p,span,a,li,button');"
-            + "for(var i=0;i<q.length;i++){"
-            + "var t=q[i].textContent||'';"
-            + "if(t.length>60){continue}"
-            + "for(var k=0;k<K.length;k++){"
-            + "if(t.indexOf(K[k])>=0){"
-            + "var p=q[i],b=0,ok=1;"
-            + "while(p&&p.parentElement&&b<6){"
-            + "var pt=p.textContent||'';"
-            + "if(pt.indexOf('总时长')>=0||pt.indexOf('可享受')>=0||pt.indexOf('每月')>=0){ok=0;break}"
-            + "var pp=p.parentElement;"
-            + "if(pp&&pp.clientHeight>innerHeight*0.55){break}"
-            + "p=pp;b++}"
-            + "if(ok&&p){h(p)}"
-            + "break}"
-            + "}"
-            + "}"
-            + "}catch(x){}"
-            + "try{"
-            + "var w=document.getElementById('contentMainWrap');"
-            + "if(w){for(var z=0;z<w.children.length;z++){"
-            + "var ch=w.children[z];"
-            + "var tx=ch.textContent||'';"
-            + "var cn=String(ch.className||'');"
-            + "var keep=(tx.indexOf('总时长')>=0)||/swiper/i.test(cn)||/vipCard/i.test(cn);"
-            + "if(!keep){h(ch)}"
-            + "}}"
-            + "}catch(x){}"
-            + "}"
+            + "}catch(x){}}"
             + "run();setInterval(run,600);"
             + "})();";
 

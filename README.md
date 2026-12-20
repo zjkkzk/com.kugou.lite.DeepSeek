@@ -20,7 +20,7 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugou.lite.DeepSeek` · 入口：`com.kugou.lite.DeepSeek.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.9.2**（versionCode 32）
+- 当前版本：**v1.9.3**（versionCode 33）
 - 固定签名：仓库内置 `com.kugou.lite.DeepSeek.p12` + `keystore.properties`（CN=com.kugou.lite.DeepSeek，V2）
 
 ## 功能一览
@@ -282,15 +282,19 @@ hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` a
 - 处理：hook `com.kugou.android.app.eq.utils.a.a(int)` / `b(int)` → 恒 `10`（音效特权全开）；
   另堵 `FeeFrontInterceptDialogUtils.h(Context,String,int,int)`：URL 含 `privilege.html` 直接不弹
 
-### 我的会员 H5 精简（VipPageTrim，v1.9.1 起）
+### 我的会员 H5 精简（VipPageTrim，v1.9.1 起 / v1.9.3 修正）
 
-「我的会员」= `VipFelxoWebFragment` 载的 Felxo H5（`https://h5.kugou.com/vip/v-e101c64d/vipAnd.html`，与 5.3.21 同模板）。
+「我的会员」= `VipFelxoWebFragment` 载的 Felxo H5（`https://h5.kugou.com/vip/v-e101c64d/vipAnd.html`，模板 `@voo/kgconcept-vip` 1.41.1 newVipCenter）。
 
 - 注入点：`com.kugou.android.useraccount.vippage.VipFelxoWebFragment$c0.onPageFinished(com.tencent.smtt.sdk.WebView, String)`
   （TBS X5 WebView → 反射 `loadUrl("javascript:...")` 注入，按 WebView 去重）
-- 删：`Content_wrap`（畅享10项特权）/ `Content_rightArea`（头像挂件·开屏样式）/ `bottomWrap`（开通会员悬浮钮）/
-  `HelpInfo`（帮助说明·协议）/ `activityList` 以及 元宝·领特权·热门活动·学生会员·开年卡 等关键词块
-- 保留：`Index_header`（头像昵称 + 会员总时长）、`#vipCardSwiper`（会员卡片轮播）
+- 删（只按 class）：`Content_wrap`（`Content_wrap__7N6ES`：畅享10项特权 / 权益对比 / 广告位）/
+  `Content_rightArea`（头像挂件·开屏样式）/ `bottomWrap`（`Index_bottomWrap__3tem0` 开通会员悬浮钮）/
+  `HelpInfo` / `activityList` 等
+- 保留（不动）：`Index_header`（`Index_header__2lr9D` 头像 + 昵称 + 会员状态）、
+  `#vipCardSwiper`（`Index_vipCardSwiper__1saZ5 swiper-container` 会员卡片轮播）
+- v1.9.3 修正：撤掉 v1.9.1 的关键词上爬 + `#contentMainWrap` 子节点兜底——新版页面非 VIP 用户
+  header 文案是「你还不是概念版VIP」（没有「总时长」），keep 判定失败会把 header 连 `vipCardSwiper` 一起藏掉 → 整页空白
 
 ### 微信分享 → 系统分享（WxShareBridge，v1.8.1 起）
 
