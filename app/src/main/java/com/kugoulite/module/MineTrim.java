@@ -19,12 +19,18 @@ import io.github.libxposed.api.XposedModule;
  *    0x7f0a3379 userMainLayout_func_content_wrapper（外壳，MineMainFragment 字段 K）：
  *      子 View（含 3 个 ViewStub）全部 GONE + height=0 + 清 margin，不置 GONE
  *
- * B. 「1年卡 邀好友送VIP」浮层 + 头像昵称区的白色卡片底框（v1.4.1）
- *    0x7f0a3377 userMainLayout_bg_wrapper（HomeCardConstraintLayout，字段 G）
- *      → setVisibility(GONE) + setCardBackgroundEnabled(false)（Ne() 里会 setVisibility(VISIBLE)+o(2)(带豁口白卡)）
+ * B. 「1年卡 邀好友送VIP」浮层（v1.4.1）
  *    0x7f0a33cf user_invite_friend_new_ui_container（浮层容器，字段 H）→ GONE
  *    0x7f0a33d0 user_invite_friend_win_vip（「邀请好友送VIP」行文字，字段 v）→ GONE
  *    0x7f0a33d1 user_invite_friend_win_vip_new（浮层里「一年卡…」文字）→ GONE
+ *
+ * C. 头像昵称区的白色卡片底框（v1.4.2，改回圆角卡）
+ *    0x7f0a3377 userMainLayout_bg_wrapper（HomeCardConstraintLayout，字段 G）
+ *      v1.4.1 直接 GONE 把整个圆角卡底弄没了（老板：不是圆的吗）。
+ *      v1.4.2 恢复显示，只把 Ne() 里的 o(2)（img_homepage_cardbig_five_new_white，
+ *      带右上内凹豁口的大卡）改参数为 o(0)（skin_mypage_cardbg_five，普通圆角卡）——
+ *      同 5.3.1 第十四步 C 的修法。拦截点：HomeCardConstraintLayout.o(I)，
+ *      仅对 sBgRef 这个对象、且传入 2 → proceed(new Object[]{0})。
  *
  * hook：MineMainFragment.onViewCreated / onResume / onFragmentResume / Ne() 之后执行（幂等）。
  * Ne() 是 5.3.4 的头部样式/显隐更新函数（F=getMyNewStyle() 决定 G 显隐、o(2)、H 显隐等），
@@ -50,6 +56,8 @@ public final class MineTrim {
 
     private static XposedModule sXposed;
     private static volatile boolean sHiddenLogged = false;
+    /** 我的页头像卡片底框对象（供 o(I) hook 只对这一个对象改 2→0） */
+    private static volatile View sBgRef;
 
     private MineTrim() {
     }
@@ -125,6 +133,27 @@ public final class MineTrim {
             log("minetrim hook Ne failed: " + t);
         }
 
+        // 4) HomeCardConstraintLayout.o(I)：Ne() 会设 o(2)（带豁口白卡）→ 对 sBgRef 改成 0（普通圆角卡）
+        try {
+            Class<?> hc = Class.forName(
+                    "com.kugou.android.app.home.mine.widget.HomeCardConstraintLayout", false, cl);
+            Method o = hc.getDeclaredMethod("o", int.class);
+            xposed.hook(o)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object self = chain.getThisObject();
+                        Object arg0 = chain.getArg(0);
+                        int val = arg0 instanceof Integer ? (Integer) arg0 : -1;
+                        if (val == 2 && sBgRef != null && self == sBgRef) {
+                            return chain.proceed(new Object[]{0});
+                        }
+                        return chain.proceed();
+                    });
+            n++;
+        } catch (Throwable t) {
+            log("minetrim hook HomeCard.o failed: " + t);
+        }
+
         log("minetrim install done: hooks=" + n);
     }
 
@@ -187,18 +216,15 @@ public final class MineTrim {
             }
         }
 
-        // B1) 头像昵称区的白色卡片底框（HomeCardConstraintLayout，字段 G）
+        // B1) 头像昵称区卡片底框（HomeCardConstraintLayout，字段 G）：v1.4.2 恢复显示，只改成圆角卡 o(0)
         View bg = root.findViewById(ID_BG_WRAPPER);
         if (bg != null) {
-            if (bg.getVisibility() != View.GONE) {
-                bg.setVisibility(View.GONE);
-                changed = true;
-            }
+            sBgRef = bg;
             try {
-                Method m = bg.getClass().getMethod("setCardBackgroundEnabled", boolean.class);
-                m.invoke(bg, false);
+                Method m = bg.getClass().getMethod("o", int.class);
+                m.invoke(bg, 0);
             } catch (Throwable t) {
-                // 方法不在/签名变了都不影响隐藏
+                log("minetrim bg o(0) failed: " + t);
             }
         }
 
