@@ -129,7 +129,9 @@ hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` a
 | `MineMainFragment.B5()`（tab 页面数组：0=NavigationFragment / 1=MineAIFragment（AI作品）/ 2=MineCommunityFragment（社区）） | 同上裁到 1 项 |
 | 我的页头部卡片「福利与活动 / 会员中心」（`res/z/af0.xml`，被 `res/z/abu.xml`=kg_mine_main_fragment include；`@7f0a3379` = userMainLayout_func_content_wrapper、`@7f0a3378` = 那一行 60dp 卡片） | hook `onViewCreated` / `onResume` / `onFragmentResume` 后 `findViewById(...).setVisibility(GONE)`（代码不设这两者 visibility，不会盖回来） |
 
-日志：`minetrim install done: hooks=4`、`mine card hidden(onViewCreated) wrapper=2140162937`。
+v1.3.6：加文件日志 + 兜底修复——hook `MineMainTabPagerDelegate.e(int)` 之后检查 adapter 的 `i`/`j` 列表与 tab 视图子控件数；不是 1 就重新 `C(...)` / `setTabArray(...)`，并把状态写进 `/sdcard/Download/KuGouLiteModule.log`（`minetrim T9 ...` / `minetrim B5 ...` / `minetrim afterE adapter i=.. j=.. tabChildren=..`）。
+
+日志：`minetrim install done: hooks=5`、`mine card hidden(onViewCreated) wrapper=2140162937`。
 
 ## 去「免」字入口（v1.3.5 起）
 
