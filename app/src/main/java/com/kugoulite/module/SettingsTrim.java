@@ -28,8 +28,9 @@ import io.github.libxposed.api.XposedModule;
  *   PreferenceGroup.C               → 内部 List（F0 失败时的兜底直删）
  *
  * hook 点：SettingFragment.onCreate(Bundle) after + PreferenceFragment.onStart() after（幂等兜底）。
- * 删除目标：4 条（EPP_TICKET_KEY / KG_STORE_KEY / KG_CD_STORE_KEY / UNICOM）
- *         + 3 个整分类（CATEGORY_KEY_7 模式 / CATEGORY_KEY_8 帮助与反馈、分享 / CATEGORY_KEY_9 隐私、关于）。
+ * 删除目标：5 条（EPP_TICKET_KEY / KG_STORE_KEY / KG_CD_STORE_KEY / PUTAO_STORE_KEY / UNICOM）
+ *         + 2 个整分类（CATEGORY_KEY_7 模式 / CATEGORY_KEY_8 帮助与反馈、分享）
+ *         + 隐私 7 条（CATEGORY_KEY_9 里除 ABOUT 外全删，ABOUT「关于酷狗概念版」保留）。
  */
 public final class SettingsTrim {
 
@@ -43,10 +44,18 @@ public final class SettingsTrim {
         REMOVE.add("EPP_TICKET_KEY");
         REMOVE.add("KG_STORE_KEY");
         REMOVE.add("KG_CD_STORE_KEY");
+        REMOVE.add("PUTAO_STORE_KEY");          // 扑淘商城
         REMOVE.add("UNICOM");
-        REMOVE.add("CATEGORY_KEY_7");
-        REMOVE.add("CATEGORY_KEY_8");
-        REMOVE.add("CATEGORY_KEY_9");
+        REMOVE.add("CATEGORY_KEY_7");           // 模式（未成年人模式）
+        REMOVE.add("CATEGORY_KEY_8");           // 帮助与反馈 + 分享
+        // CATEGORY_KEY_9 不再整分类删：保留「关于酷狗概念版」(ABOUT)，其余 7 条逐条删
+        REMOVE.add("ST_PRIVACY_USER_SERVER");
+        REMOVE.add("ST_PRIVACY_POLICY_SUMMARY");
+        REMOVE.add("PRIVACY_POLICY_KEY");
+        REMOVE.add("PRIVACY_CHILDREN_POLICY_CENTER");
+        REMOVE.add("ST_PERMISSION_DES");
+        REMOVE.add("ST_USER_INFO_LSIT");
+        REMOVE.add("ST_THIRD_SDK_LIST");
     }
 
     private static final String CLS_SETTING = "com.kugou.android.setting.activity.SettingFragment";

@@ -113,8 +113,10 @@ MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 所以 v1.3.2 用静态方法名反射删不掉。现改走实物方法（动态反射）：`PreferenceGroup.C0()`=getPreferenceCount、`B0(int)`=getPreference(i)、
 `F0(Preference)`=removePreference 本体、`Preference.n()`=getKey、字段 `C`（List）兜底直删。
 hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` after（幂等兜底），删除：
-`EPP_TICKET_KEY` / `KG_STORE_KEY` / `KG_CD_STORE_KEY` / `UNICOM`，
-以及整分类 `CATEGORY_KEY_7`（模式）/ `CATEGORY_KEY_8`（帮助与反馈、分享）/ `CATEGORY_KEY_9`（隐私、关于）。
+`EPP_TICKET_KEY` / `KG_STORE_KEY` / `KG_CD_STORE_KEY` / `PUTAO_STORE_KEY`（扑淘商城）/ `UNICOM`，
+整分类 `CATEGORY_KEY_7`（模式）/ `CATEGORY_KEY_8`（帮助与反馈、分享），
+隐私 7 条（ST_PRIVACY_USER_SERVER / ST_PRIVACY_POLICY_SUMMARY / PRIVACY_POLICY_KEY / PRIVACY_CHILDREN_POLICY_CENTER / ST_PERMISSION_DES / ST_USER_INFO_LSIT / ST_THIRD_SDK_LIST），
+**ABOUT「关于酷狗概念版」保留**。
 （5.3.4 设置页仍用 `res/ab/t.xml`，与 5.3.1 同一份 key 体系）
 
 ## 目录
