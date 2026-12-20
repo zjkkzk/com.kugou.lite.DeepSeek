@@ -1,6 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
 }
+
+val ksFile = rootProject.file("keystore.properties")
+val ksProps = Properties()
+if (ksFile.exists()) ksFile.inputStream().use { ksProps.load(it) }
+val hasReleaseKey = ksProps.getProperty("storeFile") != null
 
 android {
     namespace = "com.kugoulite.module"
@@ -10,15 +17,29 @@ android {
         applicationId = "com.kugoulite.module"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = rootProject.file(ksProps.getProperty("storeFile"))
+                storePassword = ksProps.getProperty("storePassword")
+                keyAlias = ksProps.getProperty("keyAlias")
+                keyPassword = ksProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // 模块无独立界面，签名只用于可安装；没有 release key 时用 debug 签名
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 

@@ -35,5 +35,10 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "SignatureBypass install failed", t);
         }
+        try {
+            AdBlock.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "AdBlock install failed", t);
+        }
     }
 }

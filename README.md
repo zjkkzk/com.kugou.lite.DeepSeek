@@ -20,6 +20,25 @@ PackageManager 覆盖：`getPackageInfo` / `getCurrentPackageInfo` / `getInstall
 原版证书 DER：621 字节，提取自 5.3.4 APK `META-INF/ANDROIDK.RSA` 偏移 0x3c。
 MD5 = `fe4a24d80fcf253a00676a808f62c2c6`（= libj.so 硬编码值）。
 
+
+## 去广告（v1.1.0 起）
+
+5.3.4 复核过的坐标，全部经 `AdBlock.java` 规则表挂 after/before hook（PROTECTIVE）：
+
+| 组 | 目标 | 处理 |
+|---|---|---|
+| 九广告位开关 | `com.kugou.android.ads.a` c/d/e/f/g/h/i/j/k ()Z | 恒 true（**true=屏蔽该广告位**） |
+| 评论区 | `CommentADFragment.og(CommentAdBean)V`（5.3.21 的 mg 改名） | 短路 |
+| 发现页两卡 | `SelfRenderAdDelegate.m(I)V`、`DiscoveryFreeModeAdDelegate.j()V` | 短路 |
+| 优量汇 | `GDTADManager.initWith`→false、`isInitialized`→false | 不初始化 |
+| 穿山甲 | `TTAdSdk.init`→false | 不初始化 |
+| 酷狗 ads 管理器 | `ads.q` init/e/f/g/l/m/n/onLogin | 短路 |
+| TME SDK | `TMEAds.init`、`TMEAdsContentProvider.onCreate`→true、`core.a` a/w/x | 短路/false |
+| 酷狗 TME 协议 | `tme.c.a`、`TmeAdProtocolBase.b`、`tme.g.g`→true、`TmeMaskAdProtocol` D/M/L/j/s、`TmeSelfRenderAdProtocol` l/m/A、`TmeSelfRenderAdUtil$Companion.startPreloadAd`、`TMEOperationSplashPreloader.execute` | 短路 |
+| TME 控件 | `TMENativeAD.loadAd`、`TMERewardVideoAD.loadAD` | 短路 |
+
+日志：`adblock install done: hooks=N missed=0`。
+
 ## 目录
 
 ```
