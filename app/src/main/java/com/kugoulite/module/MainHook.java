@@ -78,5 +78,15 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "SettingsTrim install failed", t);
         }
+        try {
+            MineTrim.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "MineTrim install failed", t);
+        }
+        try {
+            NoFreeEntry.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "NoFreeEntry install failed", t);
+        }
     }
 }

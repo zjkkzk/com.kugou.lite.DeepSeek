@@ -2,7 +2,7 @@
 
 LSPosed / libxposed API 102 模块，目标 `com.kugou.android.lite`（酷狗概念版）。
 
-当前版本只做**过签**（针对 5.3.4 / versionCode 11640，结构与 5.3.21 一致）。
+目标 5.3.4 / versionCode 11640（结构与 5.3.21 一致）。当前版本 v1.4.0：过签 / 去广告 / 自动领取 / 下载解密 / AI 歌曲下载解除 / 去我的页赚钱入口 / 启动加速 / 去引导 / 精简设置页 / 我的页去福利与活动·会员中心 / 去免字。
 
 ## 过签做了什么
 
@@ -118,6 +118,20 @@ hook `SettingFragment.onCreate(Bundle)` after + `PreferenceFragment.onStart()` a
 隐私 7 条（ST_PRIVACY_USER_SERVER / ST_PRIVACY_POLICY_SUMMARY / PRIVACY_POLICY_KEY / PRIVACY_CHILDREN_POLICY_CENTER / ST_PERMISSION_DES / ST_USER_INFO_LSIT / ST_THIRD_SDK_LIST），
 **ABOUT「关于酷狗概念版」保留**。
 （5.3.4 设置页仍用 `res/ab/t.xml`，与 5.3.1 同一份 key 体系）
+
+## 我的页去「福利与活动 / 会员中心」+ 去「免」字（v1.4.0）
+
+`MineTrim.java`：我的页头部 `res/z/af0.xml`
+- `0x7f0a3378`（60dp 行：「福利与活动」|「会员中心」）→ `setVisibility(GONE)`
+- `0x7f0a3379`（卡片外壳，MineMainFragment 字段 `K` 持有，**不置 GONE**）：3 个 ViewStub 子项全部 GONE、LayoutParams height=0 + 清上下 margin（10dp/14.5dp）→ 外壳 `wrap_content` 自然塌到 0
+- hook `MineMainFragment.onViewCreated` / `onResume` / `onFragmentResume` after（幂等）
+- 不动二级 tab「音乐 / AI作品 / 社区」（v1.3.5 裁 `T9()/B5()` 会导致我的页 tab+内容空白，已弃）
+
+`NoFreeEntry.java`：`ListenFreeEntry` 免字入口四个开关恒 false
+- `ListenFreeEntry.q()Z`（static 桥）
+- `ListenFreeEntry$Companion.canShowEntry()Z` / `canShowEntry(boolean)Z`
+- `ListenFreeEntryV5HomePage$Companion.canShowEntry()Z`（首页 V5，E()/r()/b(FF) 先问它）
+- 我的页免模板进度条（`mine.p0.g()` / `mine.b.b()` 依赖 `q()`）随之为 false
 
 ## 目录
 
