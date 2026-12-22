@@ -145,7 +145,51 @@ public final class Id3TagWriter {
             log("id3tag hook ID3Getter.d failed: " + t);
         }
 
+        // ⑤ job.p$g.b([String[],String,String,String,byte[])I —— ID3 写完后再落一个同名 .lrc（方便只看歌词文件的播放器）
+        try {
+            Class<?> pg = Class.forName("com.kugou.common.filemanager.job.p$g", false, cl);
+            Method b = pg.getDeclaredMethod("b", String[].class, String.class, String.class,
+                    String.class, byte[].class);
+            xposed.hook(b)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object res = chain.proceed();
+                        try {
+                            Object[] args = chain.getArgs().toArray(new Object[0]);
+                            String path = args.length > 1 && args[1] instanceof String ? (String) args[1] : null;
+                            String json = args.length > 3 && args[3] instanceof String ? (String) args[3] : null;
+                            if (path != null && json != null && json.contains("\"LYRICS\"")) {
+                                String lrc = new JSONObject(json).optString("LYRICS", "");
+                                if (lrc.length() > 0) writeLrc(path, lrc);
+                            }
+                        } catch (Throwable t) {
+                            log("id3 writeLrc failed: " + t);
+                        }
+                        return res;
+                    });
+            log("id3tag hook p$g.b ok");
+            n++;
+        } catch (Throwable t) {
+            log("id3tag hook p$g.b failed: " + t);
+        }
+
         log("id3tag install done: hooks=" + n);
+    }
+
+    /** 在音频文件旁写同名 .lrc（UTF-8） */
+    private static void writeLrc(String audioPath, String lyrics) {
+        try {
+            int dot = audioPath.lastIndexOf('.');
+            int slash = audioPath.lastIndexOf('/');
+            String lrcPath = (dot > slash ? audioPath.substring(0, dot) : audioPath) + ".lrc";
+            java.io.File f = new java.io.File(lrcPath);
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(f, false);
+            fos.write(lyrics.getBytes("UTF-8"));
+            fos.close();
+            log("id3 lrc written: " + lrcPath + " (" + lyrics.length() + " chars)");
+        } catch (Throwable t) {
+            log("id3 writeLrc err: " + t);
+        }
     }
 
     // ------------------------------------------------------------------ 兜底补全

@@ -20,7 +20,7 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugou.lite.DeepSeek` · 入口：`com.kugou.lite.DeepSeek.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.11.0**（versionCode 35）
+- 当前版本：**v1.12.0**（versionCode 36）
 - 固定签名：仓库内置 `com.kugou.lite.DeepSeek.p12` + `keystore.properties`（CN=com.kugou.lite.DeepSeek，V2）
 
 ## 功能一览
@@ -51,6 +51,7 @@
 | 更新 | 彻底禁更新（自动/手动检查 + 弹窗 + 关于页入口） | `NoUpdate.java` | v1.9.2 |
 | 下载 | 下载自动写入 ID3（封面 / 歌词 / 专辑 / 歌名歌手） | `Id3TagWriter.java` | v1.10.0 |
 | 下载 | 官方接口缺歌词/封面时兜底补全（krcs + getSongInfo） | `Id3TagWriter.java` | v1.11.0 |
+| 下载 | 同目录落同名 `.lrc` 歌词文件 | `Id3TagWriter.java` | v1.12.0 |
 
 ## 下载与安装
 

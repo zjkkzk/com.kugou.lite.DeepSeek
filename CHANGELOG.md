@@ -2,6 +2,14 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.12.0 — 2026-12-22
+
+- **新增**：ID3 写完后再在音频同目录落一个同名 `.lrc` 歌词文件（UTF-8）
+  - hook `job.p$g.b([String[],String,String,String,byte[])I`：`proceed()` 后读 json 的 `LYRICS`，写到 `<音频同名>.lrc`
+  - 歌词来源同 v1.11.0（宿主 id3info 有就用，没有就 krcs/lyrics.kugou.com 兜底）
+  - 注意：歌词本来就同时写进音频标签（FLAC `LYRICS` / MP3 `USLT`），`.lrc` 是额外的一份
+- versionCode 36
+
 ## v1.11.0 — 2026-12-22
 
 - **增强**：下载写 ID3 时，官方 id3info 缺歌词 / 缺封面就兜底补全（`Id3TagWriter` ④）
