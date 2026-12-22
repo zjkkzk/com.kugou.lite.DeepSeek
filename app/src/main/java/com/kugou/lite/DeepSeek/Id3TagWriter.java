@@ -56,6 +56,7 @@ public final class Id3TagWriter {
                             if (args.length > 1 && args[1] instanceof Boolean[]) {
                                 ((Boolean[]) args[1])[0] = Boolean.TRUE;
                             }
+                            log("id3 flag forced: " + res);
                         } catch (Throwable t) {
                             log("id3 flag set failed: " + t);
                         }
@@ -139,6 +140,13 @@ public final class Id3TagWriter {
         }
         try {
             Log.i(TAG, msg);
+        } catch (Throwable ignored) {
+        }
+        try {
+            java.io.File f = new java.io.File("/sdcard/Download/com.kugou.lite.DeepSeek.log");
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(f, true);
+            fos.write((msg + "\n").getBytes("UTF-8"));
+            fos.close();
         } catch (Throwable ignored) {
         }
     }
