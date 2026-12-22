@@ -2,6 +2,15 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.13.0 — 2026-12-22
+
+- **修复**：`.lrc` 写到临时路径（`.kgtempd.lrc` 留在 app 目录）的问题——歌词文件现在会跟着音频落到最终目录
+  - 新增 hook `downloadengine.b.n0(String,String,int,String)Z`（temp→target 移动）：成功后把 temp 旁的 `.lrc` 搬到目标音频旁并删掉临时文件
+  - 顺带确认：宿主的 `ID3Formatter` 只认 8 个白名单 key（TITLE/ALBUM/ARTIST/TRACK/DISC/EXTEND/KGHASH/QUALITY）+ `picData` 封面
+    （libid3fmt.so 0x82010 的 8 项指针表），**不写 LYRICS** —— 所以歌词只走 `.lrc` 文件，封面/专辑/歌名/歌手写进标签
+  - 实测（逆战）：PICTURE 34238B + ALBUM=听!我们的歌 已进 FLAC 标签，`id3 enrich` 抓到 1740 字符 LRC
+- versionCode 37
+
 ## v1.12.0 — 2026-12-22
 
 - **新增**：ID3 写完后再在音频同目录落一个同名 `.lrc` 歌词文件（UTF-8）

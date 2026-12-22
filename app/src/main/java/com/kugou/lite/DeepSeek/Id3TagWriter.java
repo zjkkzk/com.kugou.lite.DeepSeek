@@ -173,6 +173,33 @@ public final class Id3TagWriter {
             log("id3tag hook p$g.b failed: " + t);
         }
 
+        // ⑥ downloadengine.b.n0(src,dst,int,String)Z —— 下载完成后 temp→target 的移动；
+        //    把 p$g.b 阶段写在 temp 旁边的 .lrc 一起搬到最终音频旁边（v1.13.0）
+        try {
+            Class<?> b = Class.forName("com.kugou.common.filemanager.downloadengine.b", false, cl);
+            Method n0 = b.getDeclaredMethod("n0", String.class, String.class, int.class, String.class);
+            xposed.hook(n0)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object res = chain.proceed();
+                        try {
+                            Object[] args = chain.getArgs().toArray(new Object[0]);
+                            if (args.length >= 2 && args[0] instanceof String
+                                    && args[1] instanceof String
+                                    && Boolean.TRUE.equals(res)) {
+                                moveLrc((String) args[0], (String) args[1]);
+                            }
+                        } catch (Throwable t) {
+                            log("id3 moveLrc err: " + t);
+                        }
+                        return res;
+                    });
+            log("id3tag hook b.n0 ok");
+            n++;
+        } catch (Throwable t) {
+            log("id3tag hook b.n0 failed: " + t);
+        }
+
         log("id3tag install done: hooks=" + n);
     }
 
@@ -189,6 +216,61 @@ public final class Id3TagWriter {
             log("id3 lrc written: " + lrcPath + " (" + lyrics.length() + " chars)");
         } catch (Throwable t) {
             log("id3 writeLrc err: " + t);
+        }
+    }
+
+    /** 把 temp 音频旁的 .lrc 搬到目标音频旁 */
+    private static void moveLrc(String srcAudio, String dstAudio) {
+        try {
+            String srcLrc = replaceExt(srcAudio, ".lrc");
+            java.io.File src = new java.io.File(srcLrc);
+            if (!src.exists()) {
+                // 兜底：p$g.b 阶段写的是同目录 .kgtempd.lrc
+                int slash = srcAudio.lastIndexOf('/');
+                if (slash > 0) {
+                    java.io.File alt = new java.io.File(srcAudio.substring(0, slash + 1) + ".kgtempd.lrc");
+                    if (alt.exists()) src = alt;
+                }
+            }
+            if (!src.exists()) return;
+            byte[] data = readAll(src);
+            if (data == null || data.length == 0) return;
+            String dstLrc = replaceExt(dstAudio, ".lrc");
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(dstLrc, false);
+            fos.write(data);
+            fos.close();
+            //noinspection ResultOfMethodCallIgnored
+            src.delete();
+            log("id3 lrc moved: " + dstLrc + " (" + data.length + " bytes)");
+        } catch (Throwable t) {
+            log("id3 moveLrc err: " + t);
+        }
+    }
+
+    private static String replaceExt(String path, String ext) {
+        int dot = path.lastIndexOf('.');
+        int slash = path.lastIndexOf('/');
+        return (dot > slash ? path.substring(0, dot) : path) + ext;
+    }
+
+    private static byte[] readAll(java.io.File f) {
+        java.io.FileInputStream in = null;
+        try {
+            in = new java.io.FileInputStream(f);
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            return bo.toByteArray();
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (Throwable ignored) {
+                }
+            }
         }
     }
 
