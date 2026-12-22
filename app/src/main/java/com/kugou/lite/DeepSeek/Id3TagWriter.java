@@ -200,7 +200,75 @@ public final class Id3TagWriter {
             log("id3tag hook b.n0 failed: " + t);
         }
 
+        // ⑦ job.i.L1(String)V —— 异步移动/转码分支也会在这里把 target 路径设到 job 上；
+        //    有 temp 旁的 .lrc 就把 .lrc 搬过去并嵌标签（v1.15.0，兜底 b.n0 没走到的路径）
+        try {
+            Class<?> jobI = Class.forName("com.kugou.common.filemanager.job.i", false, cl);
+            Method l1 = jobI.getDeclaredMethod("L1", String.class);
+            xposed.hook(l1)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> {
+                        Object res = chain.proceed();
+                        try {
+                            Object[] args = chain.getArgs().toArray(new Object[0]);
+                            Object self = chain.getThisObject();
+                            if (self != null && args.length > 0 && args[0] instanceof String) {
+                                String target = (String) args[0];
+                                String temp = null;
+                                try {
+                                    temp = (String) self.getClass().getMethod("D0").invoke(self);
+                                } catch (Throwable ignored) {
+                                }
+                                if (temp != null && target.length() > 0 && !temp.equals(target)) {
+                                    scheduleMove(temp, target);
+                                }
+                            }
+                        } catch (Throwable t) {
+                            log("id3 L1 hook err: " + t);
+                        }
+                        return res;
+                    });
+            log("id3tag hook i.L1 ok");
+            n++;
+        } catch (Throwable t) {
+            log("id3tag hook i.L1 failed: " + t);
+        }
+
         log("id3tag install done: hooks=" + n);
+    }
+
+    private static boolean hasPendingLrc(String tempAudio) {
+        try {
+            if (new java.io.File(replaceExt(tempAudio, ".lrc")).exists()) return true;
+            int slash = tempAudio.lastIndexOf('/');
+            if (slash > 0) {
+                return new java.io.File(tempAudio.substring(0, slash + 1) + ".kgtempd.lrc").exists();
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** 目标文件可能还没就位（异步移动），后台等一会儿再搬 .lrc + 嵌标签 */
+    private static void scheduleMove(final String temp, final String target) {
+        if (!hasPendingLrc(temp)) return;
+        Thread th = new Thread(() -> {
+            try {
+                for (int i = 0; i < 30; i++) {
+                    java.io.File f = new java.io.File(target);
+                    if (f.exists() && f.length() > 0) {
+                        moveLrc(temp, target);
+                        return;
+                    }
+                    Thread.sleep(500);
+                }
+                log("id3 scheduleMove timeout: " + target);
+            } catch (Throwable t) {
+                log("id3 scheduleMove err: " + t);
+            }
+        }, "kg-id3-move");
+        th.setDaemon(true);
+        th.start();
     }
 
     /** 在音频文件旁写同名 .lrc（UTF-8） */

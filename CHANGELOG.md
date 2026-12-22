@@ -2,6 +2,14 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.15.0 — 2026-12-22
+
+- **修复**：异步移动分支下 `.lrc` 留在 app 目录（`.kgtempd.lrc`）——`b.n0` 返回 false 走异步移动时不经过 n0 成功分支
+  - 新增 hook `job.i.L1(String)V`（设置 target path，异步移动/转码分支也会调）：
+    `getThisObject()` 取 job → `D0()` 取 temp 路径 → 若 temp 旁有 `.lrc`，后台等目标文件就位后搬 `.lrc` + 嵌标签
+  - `b.n0` 同步移动分支保持原样，两路都覆盖
+- versionCode 39
+
 ## v1.14.0 — 2026-12-22
 
 - **新增**：歌词同时写进音频文件标签（FLAC `LYRICS` Vorbis comment / MP3 `USLT` ID3v2 帧）

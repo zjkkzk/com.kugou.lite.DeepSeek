@@ -20,7 +20,7 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugou.lite.DeepSeek` · 入口：`com.kugou.lite.DeepSeek.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.14.0**（versionCode 38）
+- 当前版本：**v1.15.0**（versionCode 39）
 - 固定签名：仓库内置 `com.kugou.lite.DeepSeek.p12` + `keystore.properties`（CN=com.kugou.lite.DeepSeek，V2）
 
 ## 功能一览
@@ -54,6 +54,7 @@
 | 下载 | 同目录落同名 `.lrc` 歌词文件 | `Id3TagWriter.java` | v1.12.0 |
 | 下载 | `.lrc` 跟随下载移动 temp→最终目录（b.n0） | `Id3TagWriter.java` | v1.13.0 |
 | 下载 | 歌词嵌入音频标签（FLAC `LYRICS` / MP3 `USLT`） | `Id3TagWriter.java` | v1.14.0 |
+| 下载 | 异步移动分支也搬 `.lrc`（hook `job.i.L1`） | `Id3TagWriter.java` | v1.15.0 |
 
 ## 下载与安装
 
