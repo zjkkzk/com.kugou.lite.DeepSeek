@@ -219,8 +219,9 @@ public final class Id3TagWriter {
         }
     }
 
-    /** 把 temp 音频旁的 .lrc 搬到目标音频旁 */
+    /** 把 temp 音频旁的 .lrc 搬到目标音频旁，并把歌词嵌进音频标签（v1.14.0） */
     private static void moveLrc(String srcAudio, String dstAudio) {
+        String lyrics = null;
         try {
             String srcLrc = replaceExt(srcAudio, ".lrc");
             java.io.File src = new java.io.File(srcLrc);
@@ -232,19 +233,314 @@ public final class Id3TagWriter {
                     if (alt.exists()) src = alt;
                 }
             }
-            if (!src.exists()) return;
-            byte[] data = readAll(src);
-            if (data == null || data.length == 0) return;
-            String dstLrc = replaceExt(dstAudio, ".lrc");
-            java.io.FileOutputStream fos = new java.io.FileOutputStream(dstLrc, false);
-            fos.write(data);
-            fos.close();
-            //noinspection ResultOfMethodCallIgnored
-            src.delete();
-            log("id3 lrc moved: " + dstLrc + " (" + data.length + " bytes)");
+            if (src.exists()) {
+                byte[] data = readAll(src);
+                if (data != null && data.length > 0) {
+                    String dstLrc = replaceExt(dstAudio, ".lrc");
+                    writeFile(dstLrc, data);
+                    //noinspection ResultOfMethodCallIgnored
+                    src.delete();
+                    lyrics = new String(data, "UTF-8");
+                    log("id3 lrc moved: " + dstLrc + " (" + data.length + " bytes)");
+                }
+            }
         } catch (Throwable t) {
             log("id3 moveLrc err: " + t);
         }
+        if (lyrics == null || lyrics.length() == 0) return;
+        // 歌词再嵌一份进音频标签（宿主 ID3Formatter 的白名单里没有 LYRICS，只能自己写）
+        try {
+            String lower = dstAudio.toLowerCase();
+            if (lower.endsWith(".flac")) {
+                embedFlac(dstAudio, lyrics);
+            } else if (lower.endsWith(".mp3")) {
+                embedMp3(dstAudio, lyrics);
+            } else {
+                log("id3 embed skip: " + dstAudio);
+            }
+        } catch (Throwable t) {
+            log("id3 embed err: " + t);
+        }
+    }
+
+    private static void writeFile(String path, byte[] data) throws Exception {
+        java.io.FileOutputStream fos = new java.io.FileOutputStream(path, false);
+        try {
+            fos.write(data);
+        } finally {
+            fos.close();
+        }
+    }
+
+    // ------------------------------------------------------------ FLAC 标签写入
+
+    /** FLAC：改 VORBIS_COMMENT（加/替 LYRICS=），其余元数据块与音频流原样保留 */
+    private static void embedFlac(String path, String lyrics) throws Exception {
+        java.io.RandomAccessFile raf = new java.io.RandomAccessFile(path, "r");
+        try {
+            byte[] magic = new byte[4];
+            raf.readFully(magic);
+            if (magic[0] != 'f' || magic[1] != 'L' || magic[2] != 'a' || magic[3] != 'C') {
+                log("id3 embedFlac: not flac");
+                return;
+            }
+            java.util.ArrayList<Integer> types = new java.util.ArrayList<>();
+            java.util.ArrayList<byte[]> blocks = new java.util.ArrayList<>();
+            boolean last = false;
+            while (!last) {
+                int b0 = raf.read();
+                if (b0 < 0) return;
+                last = (b0 & 0x80) != 0;
+                int type = b0 & 0x7f;
+                int len = (raf.read() << 16) | (raf.read() << 8) | raf.read();
+                if (len < 0) return;
+                byte[] data = new byte[len];
+                raf.readFully(data);
+                types.add(type);
+                blocks.add(data);
+            }
+            long audioStart = raf.getFilePointer();
+
+            int vcIdx = -1;
+            for (int i = 0; i < types.size(); i++) {
+                if (types.get(i) == 4) {
+                    vcIdx = i;
+                    break;
+                }
+            }
+            byte[] newVc = vcIdx >= 0
+                    ? rebuildVorbisComment(blocks.get(vcIdx), lyrics)
+                    : buildVorbisComment(lyrics);
+
+            String tmp = path + ".id3tmp";
+            java.io.FileOutputStream out = new java.io.FileOutputStream(tmp, false);
+            try {
+                out.write(new byte[]{'f', 'L', 'a', 'C'});
+                int total = blocks.size() + (vcIdx >= 0 ? 0 : 1);
+                int idx = 0;
+                for (int i = 0; i < blocks.size(); i++) {
+                    byte[] d = (i == vcIdx) ? newVc : blocks.get(i);
+                    idx++;
+                    writeBlock(out, types.get(i), d, idx == total);
+                }
+                if (vcIdx < 0) {
+                    writeBlock(out, 4, newVc, true);
+                }
+                raf.seek(audioStart);
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = raf.read(buf)) > 0) out.write(buf, 0, n);
+                out.flush();
+            } finally {
+                out.close();
+            }
+            raf.close();
+            java.io.File f = new java.io.File(path);
+            java.io.File t = new java.io.File(tmp);
+            if (!t.renameTo(f)) {
+                writeFile(path, readAll(t));
+                //noinspection ResultOfMethodCallIgnored
+                t.delete();
+            }
+            log("id3 embedFlac ok: " + path + " (" + lyrics.length() + " chars)");
+        } finally {
+            try {
+                raf.close();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void writeBlock(java.io.OutputStream out, int type, byte[] data, boolean last)
+            throws Exception {
+        int len = data.length;
+        out.write((last ? 0x80 : 0) | (type & 0x7f));
+        out.write((len >> 16) & 0xff);
+        out.write((len >> 8) & 0xff);
+        out.write(len & 0xff);
+        out.write(data);
+    }
+
+    private static byte[] rebuildVorbisComment(byte[] old, String lyrics) throws Exception {
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        int vendorLen = le32(old, 0);
+        int p = 4;
+        byte[] vendor = new byte[vendorLen];
+        System.arraycopy(old, p, vendor, 0, vendorLen);
+        p += vendorLen;
+        int count = le32(old, p);
+        p += 4;
+        java.util.ArrayList<byte[]> entries = new java.util.ArrayList<>();
+        boolean replaced = false;
+        for (int i = 0; i < count; i++) {
+            int l = le32(old, p);
+            p += 4;
+            byte[] e = new byte[l];
+            System.arraycopy(old, p, e, 0, l);
+            p += l;
+            String s = new String(e, "UTF-8");
+            if (s.startsWith("LYRICS=") || s.startsWith("lyrics=")) {
+                entries.add(("LYRICS=" + lyrics).getBytes("UTF-8"));
+                replaced = true;
+            } else {
+                entries.add(e);
+            }
+        }
+        if (!replaced) entries.add(("LYRICS=" + lyrics).getBytes("UTF-8"));
+        bo.write(intLE(vendor.length));
+        bo.write(vendor);
+        bo.write(intLE(entries.size()));
+        for (byte[] e : entries) {
+            bo.write(intLE(e.length));
+            bo.write(e);
+        }
+        return bo.toByteArray();
+    }
+
+    private static byte[] buildVorbisComment(String lyrics) throws Exception {
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] vendor = "kugou-lite-DeepSeek".getBytes("UTF-8");
+        byte[] e = ("LYRICS=" + lyrics).getBytes("UTF-8");
+        bo.write(intLE(vendor.length));
+        bo.write(vendor);
+        bo.write(intLE(1));
+        bo.write(intLE(e.length));
+        bo.write(e);
+        return bo.toByteArray();
+    }
+
+    private static int le32(byte[] b, int off) {
+        return (b[off] & 0xff) | ((b[off + 1] & 0xff) << 8)
+                | ((b[off + 2] & 0xff) << 16) | ((b[off + 3] & 0xff) << 24);
+    }
+
+    private static byte[] intLE(int v) {
+        return new byte[]{(byte) (v & 0xff), (byte) ((v >> 8) & 0xff),
+                (byte) ((v >> 16) & 0xff), (byte) ((v >> 24) & 0xff)};
+    }
+
+    // ------------------------------------------------------------ MP3 标签写入
+
+    /** MP3：改 ID3v2（加/替 USLT 歌词帧），音频流原样保留 */
+    private static void embedMp3(String path, String lyrics) throws Exception {
+        java.io.RandomAccessFile raf = new java.io.RandomAccessFile(path, "r");
+        try {
+            byte[] head = new byte[10];
+            int n = raf.read(head);
+            int version = 3;
+            long tagEnd = 0;
+            java.util.ArrayList<byte[]> frames = new java.util.ArrayList<>();
+            if (n >= 10 && head[0] == 'I' && head[1] == 'D' && head[2] == '3') {
+                version = head[3] & 0xff;
+                if (version < 2 || version > 4) version = 3;
+                int size = ((head[6] & 0x7f) << 21) | ((head[7] & 0x7f) << 14)
+                        | ((head[8] & 0x7f) << 7) | (head[9] & 0x7f);
+                tagEnd = 10L + size;
+                byte[] tag = new byte[size];
+                raf.readFully(tag);
+                int p = 0;
+                while (p + 10 <= size) {
+                    if (tag[p] == 0) break;
+                    int fsz;
+                    if (version == 4) {
+                        fsz = ((tag[p + 4] & 0x7f) << 21) | ((tag[p + 5] & 0x7f) << 14)
+                                | ((tag[p + 6] & 0x7f) << 7) | (tag[p + 7] & 0x7f);
+                    } else {
+                        fsz = ((tag[p + 4] & 0xff) << 24) | ((tag[p + 5] & 0xff) << 16)
+                                | ((tag[p + 6] & 0xff) << 8) | (tag[p + 7] & 0xff);
+                    }
+                    if (fsz < 0 || p + 10 + fsz > size) break;
+                    byte[] frame = new byte[10 + fsz];
+                    System.arraycopy(tag, p, frame, 0, 10 + fsz);
+                    String id = new String(tag, p, 4, "ISO-8859-1");
+                    if (!"USLT".equals(id)) frames.add(frame);
+                    p += 10 + fsz;
+                }
+            }
+            frames.add(buildUsltFrame(lyrics, version));
+
+            ByteArrayOutputStream tb = new ByteArrayOutputStream();
+            for (byte[] fr : frames) tb.write(fr);
+            byte[] body = tb.toByteArray();
+            int tagSize = body.length;
+            byte[] hdr = new byte[10];
+            hdr[0] = 'I';
+            hdr[1] = 'D';
+            hdr[2] = '3';
+            hdr[3] = (byte) version;
+            hdr[4] = 0;
+            hdr[5] = 0;
+            hdr[6] = (byte) ((tagSize >> 21) & 0x7f);
+            hdr[7] = (byte) ((tagSize >> 14) & 0x7f);
+            hdr[8] = (byte) ((tagSize >> 7) & 0x7f);
+            hdr[9] = (byte) (tagSize & 0x7f);
+
+            String tmp = path + ".id3tmp";
+            java.io.FileOutputStream out = new java.io.FileOutputStream(tmp, false);
+            try {
+                out.write(hdr);
+                out.write(body);
+                raf.seek(tagEnd);
+                byte[] buf = new byte[64 * 1024];
+                int r;
+                while ((r = raf.read(buf)) > 0) out.write(buf, 0, r);
+                out.flush();
+            } finally {
+                out.close();
+            }
+            raf.close();
+            java.io.File f = new java.io.File(path);
+            java.io.File t = new java.io.File(tmp);
+            if (!t.renameTo(f)) {
+                writeFile(path, readAll(t));
+                //noinspection ResultOfMethodCallIgnored
+                t.delete();
+            }
+            log("id3 embedMp3 ok: " + path + " (" + lyrics.length() + " chars)");
+        } finally {
+            try {
+                raf.close();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static byte[] buildUsltFrame(String lyrics, int version) throws Exception {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        b.write(0x01);                 // encoding: UTF-16 with BOM
+        b.write('c');
+        b.write('h');
+        b.write('i');
+        b.write(0xFF);
+        b.write(0xFE);                 // descriptor BOM
+        b.write(0x00);
+        b.write(0x00);                 // descriptor terminator
+        b.write(0xFF);
+        b.write(0xFE);                 // text BOM
+        b.write(lyrics.getBytes("UTF-16LE"));
+        byte[] body = b.toByteArray();
+
+        ByteArrayOutputStream f = new ByteArrayOutputStream();
+        f.write('U');
+        f.write('S');
+        f.write('L');
+        f.write('T');
+        int sz = body.length;
+        if (version == 4) {
+            f.write((sz >> 21) & 0x7f);
+            f.write((sz >> 14) & 0x7f);
+            f.write((sz >> 7) & 0x7f);
+            f.write(sz & 0x7f);
+        } else {
+            f.write((sz >> 24) & 0xff);
+            f.write((sz >> 16) & 0xff);
+            f.write((sz >> 8) & 0xff);
+            f.write(sz & 0xff);
+        }
+        f.write(0);
+        f.write(0);
+        f.write(body);
+        return f.toByteArray();
     }
 
     private static String replaceExt(String path, String ext) {

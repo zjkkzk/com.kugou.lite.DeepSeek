@@ -2,6 +2,15 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.14.0 — 2026-12-22
+
+- **新增**：歌词同时写进音频文件标签（FLAC `LYRICS` Vorbis comment / MP3 `USLT` ID3v2 帧）
+  - 宿主 `ID3Formatter` 白名单不含 LYRICS，所以由模块自己改文件（在 `b.n0` 移动成功后、`.lrc` 落盘时做）
+  - FLAC：读全部 metadata block → 改/加 VORBIS_COMMENT 的 `LYRICS=` → 重写 `fLaC` + blocks + 音频流（`*.id3tmp` 临时文件后 rename）
+  - MP3：读现有 ID3v2（v2.3/v2.4 帧原样保留）→ 去掉旧 `USLT` → 加新 USLT（UTF-16+BOM, lang=chi）→ 重写 tag + 音频流
+  - 结果：`.lrc` 在下载目录 + 歌词嵌在音频标签里，两份都有
+- versionCode 38
+
 ## v1.13.0 — 2026-12-22
 
 - **修复**：`.lrc` 写到临时路径（`.kgtempd.lrc` 留在 app 目录）的问题——歌词文件现在会跟着音频落到最终目录
