@@ -67,6 +67,7 @@ public final class Id3TagWriter {
                             if (args.length > 1 && args[1] instanceof Boolean[]) {
                                 ((Boolean[]) args[1])[0] = Boolean.TRUE;
                             }
+                            if (res instanceof String) rememberTarget((String) res);
                             log("id3 flag forced: " + res);
                         } catch (Throwable t) {
                             log("id3 flag set failed: " + t);
@@ -160,7 +161,16 @@ public final class Id3TagWriter {
                             String json = args.length > 3 && args[3] instanceof String ? (String) args[3] : null;
                             if (path != null && json != null && json.contains("\"LYRICS\"")) {
                                 String lrc = new JSONObject(json).optString("LYRICS", "");
-                                if (lrc.length() > 0) writeLrc(path, lrc);
+                                if (lrc.length() > 0) {
+                                    writeLrc(path, lrc);
+                                    String title = "";
+                                    try {
+                                        title = new JSONObject(json).optString("TITLE", "");
+                                    } catch (Throwable ignored) {
+                                    }
+                                    String target = pickTarget(title);
+                                    if (target != null) scheduleMove(path, target);
+                                }
                             }
                         } catch (Throwable t) {
                             log("id3 writeLrc failed: " + t);
@@ -237,6 +247,41 @@ public final class Id3TagWriter {
         log("id3tag install done: hooks=" + n);
     }
 
+    /** job.i.r() 里拿到的最终目标路径（按时间排队，p$g.b 阶段按标题匹配） */
+    private static final java.util.ArrayList<String> PENDING_TARGETS = new java.util.ArrayList<>();
+
+    private static void rememberTarget(String path) {
+        if (path == null) return;
+        String lower = path.toLowerCase();
+        if (!(lower.endsWith(".flac") || lower.endsWith(".mp3") || lower.endsWith(".m4a")
+                || lower.endsWith(".ogg") || lower.endsWith(".wav") || lower.endsWith(".ape"))) {
+            return;
+        }
+        synchronized (PENDING_TARGETS) {
+            if (!PENDING_TARGETS.contains(path)) PENDING_TARGETS.add(path);
+            while (PENDING_TARGETS.size() > 16) PENDING_TARGETS.remove(0);
+        }
+    }
+
+    private static String pickTarget(String title) {
+        synchronized (PENDING_TARGETS) {
+            if (title != null && title.length() > 1) {
+                for (int i = PENDING_TARGETS.size() - 1; i >= 0; i--) {
+                    String p = PENDING_TARGETS.get(i);
+                    if (p.contains(title)) return p;
+                }
+            }
+            if (!PENDING_TARGETS.isEmpty()) return PENDING_TARGETS.get(PENDING_TARGETS.size() - 1);
+        }
+        return null;
+    }
+
+    private static void dropTarget(String path) {
+        synchronized (PENDING_TARGETS) {
+            PENDING_TARGETS.remove(path);
+        }
+    }
+
     private static boolean hasPendingLrc(String tempAudio) {
         try {
             if (new java.io.File(replaceExt(tempAudio, ".lrc")).exists()) return true;
@@ -252,12 +297,14 @@ public final class Id3TagWriter {
     /** 目标文件可能还没就位（异步移动），后台等一会儿再搬 .lrc + 嵌标签 */
     private static void scheduleMove(final String temp, final String target) {
         if (!hasPendingLrc(temp)) return;
+        log("id3 scheduleMove: temp=" + temp + " -> target=" + target);
         Thread th = new Thread(() -> {
             try {
-                for (int i = 0; i < 30; i++) {
+                for (int i = 0; i < 120; i++) {
                     java.io.File f = new java.io.File(target);
                     if (f.exists() && f.length() > 0) {
                         moveLrc(temp, target);
+                        dropTarget(target);
                         return;
                     }
                     Thread.sleep(500);

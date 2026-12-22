@@ -2,6 +2,14 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.16.0 — 2026-12-22
+
+- **修复**：《黄梅戏》那次下载 v1.15.0 的 `b.n0` / `i.L1` 都没触发（走的是 native 引擎自己搬 temp→target），`.lrc` 又留在 app 目录
+  - 改为不依赖移动回调：`job.i.r()` 返回的目标路径记进 `PENDING_TARGETS`；`p$g.b` 写完 temp `.lrc` 后按 json 的 `TITLE` 匹配目标路径
+  - 起后台线程等目标文件出现（最多 60s）→ 搬 `.lrc` + 嵌 `LYRICS`（`moveLrc`），成功即从队列移除
+  - `b.n0` / `i.L1` 两个 hook 保留做兜底（幂等）
+- versionCode 40
+
 ## v1.15.0 — 2026-12-22
 
 - **修复**：异步移动分支下 `.lrc` 留在 app 目录（`.kgtempd.lrc`）——`b.n0` 返回 false 走异步移动时不经过 n0 成功分支
