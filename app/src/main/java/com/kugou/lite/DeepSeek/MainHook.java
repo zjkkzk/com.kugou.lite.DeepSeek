@@ -138,5 +138,10 @@ public class MainHook extends XposedModule {
         } catch (Throwable t) {
             log(Log.ERROR, TAG, "NoUpdate install failed", t);
         }
+        try {
+            Id3TagWriter.install(this, cl);
+        } catch (Throwable t) {
+            log(Log.ERROR, TAG, "Id3TagWriter install failed", t);
+        }
     }
 }

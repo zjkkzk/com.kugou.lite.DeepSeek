@@ -20,7 +20,7 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugou.lite.DeepSeek` · 入口：`com.kugou.lite.DeepSeek.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.9.3**（versionCode 33）
+- 当前版本：**v1.10.0**（versionCode 34）
 - 固定签名：仓库内置 `com.kugou.lite.DeepSeek.p12` + `keystore.properties`（CN=com.kugou.lite.DeepSeek，V2）
 
 ## 功能一览
@@ -49,6 +49,7 @@
 | 音效 | 去「试听结束」开会员 H5 弹窗（privilege.html） | `EqUnlock.java` | v1.9.1 |
 | 我的页 | 「我的会员」H5 页精简（vipAnd.html DOM 删块） | `VipPageTrim.java` | v1.9.1 |
 | 更新 | 彻底禁更新（自动/手动检查 + 弹窗 + 关于页入口） | `NoUpdate.java` | v1.9.2 |
+| 下载 | 下载自动写入 ID3（封面 / 歌词 / 专辑 / 歌名歌手） | `Id3TagWriter.java` | v1.10.0 |
 
 ## 下载与安装
 
@@ -119,6 +120,24 @@
 
 不动 `GlobalEnv` 常量（`.kgg/.kgm` 在检测侧被大量引用，改常量会把明文当密文拦）。
 日志：`downloaddecrypt install done: hooks=N`、`path suffix fixed: ... -> ...`。
+
+### 下载自动写入封面 / 歌词 / 专辑（Id3TagWriter，v1.10.0 起）
+
+宿主本来就有 ID3 写入链路（native `libid3fmt.so` taglib + 在线 `id3info` 接口），被服务端灰度开关关着。5.3.4 坐标：
+
+| # | 位置 | 作用 | 模块处理 |
+|---|---|---|---|
+| ① | `job.i.r([I,Boolean[])Ljava/lang/String;` | 算「这条任务要不要写 ID3」并写进 `Boolean[0]`（下载任务 + 非加密下载才置 true） | `proceed` 后强制 `Boolean[0]=true` |
+| ② | `job.ID3Getter.g()Z` | 按 UUID 百分比抽样的灰度开关 | 恒 `true` |
+| ③ | `com.kugou.common.config.a.i(ConfigKey,boolean)Z` | 读 `KGConfigKeys.Cu`（写 ID3 总开关） | 只对 `Cu` 这一个 key 恒 `true`（按 `ConfigKey.toString()` 比对） |
+
+打开后下载完成时 native 引擎照原路走：
+`Engine.callbackFetchID3` → `job.p$g.a` → `ID3Getter`（`POST /v1/audio/id3info` 拉 JSON + 下载 `EXTEND.COVER` 封面字节）
+→ `Engine.callbackFormatID3` → `job.p$g.b` → `ID3Formatter.formatID3`（`.mp3/.flac/.wav/.ogg`）
+写入封面（APIC / FLAC PICTURE）、歌词（USLT / Vorbis LYRICS）、专辑（TALB / ALBUM）、歌名/歌手/track 等。
+
+- 只放开闸门，不改 `DownloadOption.c(boolean)` 的调用逻辑（避免把试听/缓存任务也拉进来）
+- 日志：`id3tag install done: hooks=3`、`id3tag config key Cu = ...`、`id3tag hook job.i.r ok`
 
 ### AI 歌曲下载解除（AiUnlock，v1.3.0 起）
 
@@ -374,6 +393,7 @@ app/src/main/java/com/kugou/lite/DeepSeek/
   EqUnlock.java        蝰蛇音效 3D丽音Plus 解锁
   VipPageTrim.java     我的会员 H5 精简
   NoUpdate.java        彻底禁更新
+  Id3TagWriter.java    下载自动写入 ID3（封面/歌词/专辑）
 app/src/main/resources/META-INF/xposed/
   module.prop  scope.list  java_init.list
 ```

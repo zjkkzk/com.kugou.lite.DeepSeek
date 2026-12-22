@@ -2,6 +2,17 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.10.0 — 2026-12-22
+
+- **新增**：下载歌曲自动写入 ID3（封面 / 歌词 / 专辑 / 歌名歌手）——`Id3TagWriter`
+  - 放开宿主自带 ID3 写入链的三道灰度闸门：
+    - `job.i.r([I,Boolean[])` 返回后强制「写 ID3」标志位 `true`
+    - `ID3Getter.g()Z` → 恒 `true`（UUID 百分比抽样开关）
+    - `com.kugou.common.config.a.i(ConfigKey,boolean)Z` → 只对 `KGConfigKeys.Cu` 恒 `true`
+  - 下载完成后由 native 引擎走 `callbackFetchID3 → ID3Getter(id3info + 封面) → callbackFormatID3 → ID3Formatter.formatID3`
+    写入封面（APIC/FLAC PICTURE）、歌词（USLT/Vorbis LYRICS）、专辑（TALB/ALBUM）等
+  - versionCode 34
+
 ## v1.9.3 — 2026-12-20
 
 - **修复**：我的会员 H5 精简过度（整页空白）
