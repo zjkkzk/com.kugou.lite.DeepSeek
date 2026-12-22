@@ -2,6 +2,16 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.11.0 — 2026-12-22
+
+- **增强**：下载写 ID3 时，官方 id3info 缺歌词 / 缺封面就兜底补全（`Id3TagWriter` ④）
+  - 新增 hook `ID3Getter.d(long,String)`：返回前检查 json 有没有 `LYRICS`、picData 有没有字节
+  - 缺歌词 → `krcs.kugou.com/search?hash=` → `lyrics.kugou.com/download?fmt=lrc`（base64 解码）→ 写进 json 的 `LYRICS` 键
+  - 缺封面 → `m.kugou.com/app/i/getSongInfo.php?cmd=playInfo&hash=` 取 `album_img`（{size}→400，http→https）→ 字节塞回 `picData`
+  - 补完仍走宿主 `ID3Formatter.formatID3` 写盘（FLAC PICTURE/Vorbis、MP3 APIC/USLT）
+  - json 为空（id3info 失败）时用 getSongInfo 补 TITLE/ARTIST/KGHASH，避免整张 tag 不写
+- versionCode 35
+
 ## v1.10.0 — 2026-12-22
 
 - **新增**：下载歌曲自动写入 ID3（封面 / 歌词 / 专辑 / 歌名歌手）——`Id3TagWriter`

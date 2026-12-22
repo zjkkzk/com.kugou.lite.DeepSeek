@@ -20,7 +20,7 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugou.lite.DeepSeek` · 入口：`com.kugou.lite.DeepSeek.MainHook` · 纯 Java 无 native
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.10.0**（versionCode 34）
+- 当前版本：**v1.11.0**（versionCode 35）
 - 固定签名：仓库内置 `com.kugou.lite.DeepSeek.p12` + `keystore.properties`（CN=com.kugou.lite.DeepSeek，V2）
 
 ## 功能一览
@@ -50,6 +50,7 @@
 | 我的页 | 「我的会员」H5 页精简（vipAnd.html DOM 删块） | `VipPageTrim.java` | v1.9.1 |
 | 更新 | 彻底禁更新（自动/手动检查 + 弹窗 + 关于页入口） | `NoUpdate.java` | v1.9.2 |
 | 下载 | 下载自动写入 ID3（封面 / 歌词 / 专辑 / 歌名歌手） | `Id3TagWriter.java` | v1.10.0 |
+| 下载 | 官方接口缺歌词/封面时兜底补全（krcs + getSongInfo） | `Id3TagWriter.java` | v1.11.0 |
 
 ## 下载与安装
 
@@ -122,6 +123,18 @@
 日志：`downloaddecrypt install done: hooks=N`、`path suffix fixed: ... -> ...`。
 
 ### 下载自动写入封面 / 歌词 / 专辑（Id3TagWriter，v1.10.0 起）
+
+**v1.11.0 兜底**：实测官方 `id3info` 对部分曲目只返回 TITLE/ARTIST/ALBUM/TRACK/DISC/KGHASH/QUALITY/EXTEND，
+没有 `LYRICS` 和封面。于是 hook `ID3Getter.d(long,String)`，在返回 `ID3Data` 前补：
+
+| 缺什么 | 来源 | 处理 |
+|---|---|---|
+| 歌词 `LYRICS` | `https://krcs.kugou.com/search?ver=1&man=yes&client=mobi&keyword=&duration=&hash=<KGHASH>` → `candidates[0].id/accesskey` → `https://lyrics.kugou.com/download?ver=1&client=pc&id=&accesskey=&fmt=lrc&charset=utf8` | base64 解码 → 写进 json 的 `LYRICS` 键 |
+| 封面 `picData` | `https://m.kugou.com/app/i/getSongInfo.php?cmd=playInfo&hash=<KGHASH>` 的 `album_img`（空则 `trans_param.union_cover` / `imgUrl`） | `{size}`→400、http→https 下载字节 → `ID3Data.b(byte[])` |
+| 整段 json 为空 | 同上 getSongInfo | 补 TITLE（songName+songname_suffix）/ ARTIST / KGHASH |
+
+补完仍由宿主 `ID3Formatter.formatID3` 落盘，日志：`id3 enrich: hash=... lyrics=try cover=12345`。
+
 
 宿主本来就有 ID3 写入链路（native `libid3fmt.so` taglib + 在线 `id3info` 接口），被服务端灰度开关关着。5.3.4 坐标：
 
