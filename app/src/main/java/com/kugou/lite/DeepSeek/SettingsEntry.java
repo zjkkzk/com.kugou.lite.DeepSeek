@@ -2,7 +2,14 @@ package com.kugou.lite.DeepSeek;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.util.Log;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.lang.reflect.Field;
@@ -34,6 +41,8 @@ public final class SettingsEntry {
     private static final String KEY = "KG_LITE_MOD_SETTINGS";
     private static final String TITLE = "酷狗概念版模块";
     private static final String SUMMARY = "功能开关 · 点击进入";
+    /** 插入锚点：设置页「隐私设置」条目的 key（5.3.4 t.xml 0x7f100eef） */
+    private static final String KEY_PRIVACY = "PRIVACY_SETTING";
 
     private static final String CLS_SETTING = "com.kugou.android.setting.activity.SettingFragment";
     private static final String CLS_PREF = "com.kugou.framework.setting.preference.Preference";
@@ -128,27 +137,24 @@ public final class SettingsEntry {
             });
             prefCls.getMethod("l0", lcls).invoke(pref, listener);
 
-            // 排序：Preference.m0(int) = setOrder（写字段 g，o() 读 g，compareTo 按 g 排）
-            // 设 Integer.MIN_VALUE → 插到 PreferenceScreen 最顶部（y0/z0 里 binarySearch 按 order 插入）
-            try {
-                prefCls.getMethod("m0", int.class).invoke(pref, Integer.MIN_VALUE);
-            } catch (Throwable t) {
-                log("entry: set order failed: " + t);
-            }
+            // 插入位置：找「隐私设置」条目（PRIVACY_SETTING），插到它下面；
+            // 找不到就退回加在 root screen 并置顶。
+            Object[] anchor = findInTree(screen, KEY_PRIVACY, 0);
+            Object targetGroup = anchor != null ? anchor[0] : screen;
+            int targetIdx = anchor != null ? ((Integer) anchor[1]) + 1 : 0;
 
-            // 加进 PreferenceScreen：首选 PreferenceGroup.y0(Preference)，失败再直接加内部 List
             boolean added = false;
             try {
-                Method add = screen.getClass().getMethod("y0", prefCls);
-                add.invoke(screen, pref);
+                Method add = targetGroup.getClass().getMethod("y0", prefCls);
+                add.invoke(targetGroup, pref);
                 added = true;
             } catch (Throwable t) {
                 log("entry: y0 add failed, fallback list: " + t);
             }
             if (!added) {
-                Field lf = findListField(screen.getClass());
+                Field lf = findListField(targetGroup.getClass());
                 if (lf != null) {
-                    Object l = lf.get(screen);
+                    Object l = lf.get(targetGroup);
                     if (l instanceof List) {
                         //noinspection unchecked
                         ((List<Object>) l).add(pref);
@@ -156,30 +162,88 @@ public final class SettingsEntry {
                     }
                 }
             }
-            log("entry: added=" + added + " screenNow=" + countOf(screen));
+            log("entry: added=" + added + " anchor=" + (anchor != null) + " idx=" + targetIdx);
 
-            // 置顶：Preference.compareTo 有「order==MAX 时改按 title 排」的分支，binarySearch 插位不可控（实测落到底部）。
-            // 所以 add 完之后直接把条目从 List 里挪到 index 0，再 D()（notifyChanged）刷新。
+            // y0/z0 用 binarySearch 插位（compareTo 还有 title 分支，不可控）→ 手动挪到目标下标
             try {
-                Field lf = findListField(screen.getClass());
-                if (lf != null && lf.get(screen) instanceof List) {
+                Field lf = findListField(targetGroup.getClass());
+                if (lf != null && lf.get(targetGroup) instanceof List) {
                     @SuppressWarnings("unchecked")
-                    List<Object> list = (List<Object>) lf.get(screen);
-                    if (list.remove(pref)) {
-                        list.add(0, pref);
+                    List<Object> list = (List<Object>) lf.get(targetGroup);
+                    list.remove(pref);
+                    int at = Math.max(0, Math.min(targetIdx, list.size()));
+                    list.add(at, pref);
+                    try {
+                        targetGroup.getClass().getMethod("D").invoke(targetGroup);
+                    } catch (Throwable ignored) {
+                    }
+                    if (!targetGroup.getClass().equals(screen.getClass())) {
                         try {
                             screen.getClass().getMethod("D").invoke(screen);
                         } catch (Throwable ignored) {
                         }
-                        log("entry: moved to top index=0");
                     }
+                    log("entry: placed at idx=" + at + " total=" + list.size());
                 }
             } catch (Throwable t) {
-                log("entry: move top failed: " + t);
+                log("entry: move failed: " + t);
             }
         } catch (Throwable t) {
             log("entry: inject failed: " + t);
         }
+    }
+
+    private static Object itemOf(Object group, int i) {
+        try {
+            return group.getClass().getMethod("B0", int.class).invoke(group, i);
+        } catch (Throwable ignored) {
+        }
+        try {
+            Field f = findListField(group.getClass());
+            if (f != null && f.get(group) instanceof List) {
+                return ((List<?>) f.get(group)).get(i);
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static String keyOf(Object pref) {
+        try {
+            Object k = pref.getClass().getMethod("n").invoke(pref);
+            if (k instanceof String) return (String) k;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static boolean isGroupObj(Object p) {
+        try {
+            Class<?> g = Class.forName("com.kugou.framework.setting.preference.PreferenceGroup",
+                    false, p.getClass().getClassLoader());
+            return g.isInstance(p);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 在 Preference 树里找 key 所在组和下标，返回 {group, Integer index} */
+    private static Object[] findInTree(Object group, String key, int depth) {
+        if (depth > 4) return null;
+        try {
+            int count = countOf(group);
+            for (int i = 0; i < count; i++) {
+                Object p = itemOf(group, i);
+                if (p == null) continue;
+                if (key.equals(keyOf(p))) return new Object[]{group, i};
+                if (isGroupObj(p)) {
+                    Object[] r = findInTree(p, key, depth + 1);
+                    if (r != null) return r;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     private static boolean hasEntry(Object screen) {
@@ -230,17 +294,84 @@ public final class SettingsEntry {
 
     // ------------------------------------------------------------------ 设置 Dialog
 
+    /** 酷狗蓝（概念版主题色） */
+    private static final int COLOR_BLUE = 0xFF14AAF5;
+    private static final int COLOR_GRAY_TRACK = 0x33707070;
+    private static final int COLOR_THUMB_OFF = 0xFFF7F7F7;
+
+    private static int dp(Context ctx, int v) {
+        return (int) (v * ctx.getResources().getDisplayMetrics().density + 0.5f);
+    }
+
     private static void showDialog(Context ctx) {
         final int n = ModConfig.FEATURES.length;
-        final String[] labels = new String[n];
-        for (int i = 0; i < n; i++) labels[i] = ModConfig.FEATURES[i][1];
         final boolean[] checked = ModConfig.readStates();
 
-        AlertDialog.Builder b = new AlertDialog.Builder(ctx);
-        // 注意：setMessage + setMultiChoiceItems 在 AlertDialog 里会优先显示 message，多选列表会被挤掉（v1.17.2 实机现象：只有标题/提示/三个按钮，21 项空白）
-        // 所以这里不设 message，提示语并进标题。
-        b.setTitle("酷狗概念版模块 · 功能开关（勾选=启用，重启生效）");
-        b.setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked);
+        LinearLayout list = new LinearLayout(ctx);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setBackgroundColor(0xFFFFFFFF);
+        list.setPadding(0, dp(ctx, 4), 0, dp(ctx, 4));
+
+        int padH = dp(ctx, 20);
+        int padV = dp(ctx, 7);
+
+        for (int i = 0; i < n; i++) {
+            final int idx = i;
+
+            LinearLayout row = new LinearLayout(ctx);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(padH, padV, padH, padV);
+
+            TextView tv = new TextView(ctx);
+            tv.setText(ModConfig.FEATURES[i][1]);
+            tv.setTextSize(15f);
+            tv.setTextColor(0xFF333333);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            row.addView(tv, tlp);
+
+            Switch sw = new Switch(ctx);
+            sw.setChecked(checked[i]);
+            // 开关配色：酷狗蓝 / 灰
+            try {
+                sw.setThumbTintList(new ColorStateList(
+                        new int[][]{{android.R.attr.state_checked}, {}},
+                        new int[]{COLOR_BLUE, COLOR_THUMB_OFF}));
+                sw.setTrackTintList(new ColorStateList(
+                        new int[][]{{android.R.attr.state_checked}, {}},
+                        new int[]{COLOR_BLUE, COLOR_GRAY_TRACK}));
+            } catch (Throwable ignored) {
+            }
+            sw.setOnCheckedChangeListener((btn, isChecked) -> checked[idx] = isChecked);
+            row.addView(sw, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            list.addView(row, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            if (i < n - 1) {
+                View div = new View(ctx);
+                div.setBackgroundColor(0xFFF0F0F0);
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(ctx, 1)));
+                dlp.setMargins(padH, 0, padH, 0);
+                list.addView(div, dlp);
+            }
+        }
+
+        ScrollView sv = new ScrollView(ctx);
+        sv.setBackgroundColor(0xFFFFFFFF);
+        sv.addView(list);
+        // 限制高度：屏幕 65%
+        int maxH = (int) (ctx.getResources().getDisplayMetrics().heightPixels * 0.65f);
+        sv.setLayoutParams(new android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, maxH));
+
+        AlertDialog.Builder b = new AlertDialog.Builder(ctx,
+                android.R.style.Theme_DeviceDefault_Light_Dialog_Alert);
+        b.setTitle("酷狗概念版模块 · 功能开关");
+        b.setView(sv);
         b.setPositiveButton("保存", (d, w) -> {
             boolean ok = ModConfig.save(ctx, checked);
             Toast.makeText(ctx, ok ? "已保存，重启酷狗后生效" : "保存失败，看 log", Toast.LENGTH_SHORT).show();

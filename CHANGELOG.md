@@ -2,6 +2,13 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.17.4 — 2026-12-24
+
+- **入口位置**：插到设置页「隐私设置」条目（key=`PRIVACY_SETTING`，t.xml 0x7f100eef）下面
+  - `findInTree(screen, "PRIVACY_SETTING")` 递归找所在 PreferenceCategory 和下标 → 加到该 category 后手动 `List.add(idx+1, pref)` → `D()` 刷新
+- **开关 Dialog 重做**：白底 + 酷狗蓝 Switch 胶囊开关（`Theme_DeviceDefault_Light_Dialog_Alert` + 自定义 ScrollView：21 行「功能名 + Switch」，蓝 `#14AAF5` / 灰轨，行间分隔线），不再用 MultiChoice
+- versionCode 45
+
 ## v1.17.3 — 2026-12-24
 
 - **修复**：开关 Dialog 进去是空的（只有标题/提示/按钮，21 项列表没显示）——`AlertDialog.Builder` 上同时 `setMessage` + `setMultiChoiceItems` 时，message 把多选列表挤掉
