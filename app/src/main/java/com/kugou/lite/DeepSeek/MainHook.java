@@ -9,7 +9,10 @@ import io.github.libxposed.api.XposedModuleInterface;
  * 酷狗概念版模块 · 入口
  *
  * 作用域：com.kugou.android.lite（酷狗概念版 5.3.4，versionCode 11640）
- * 当前功能：过签（签名伪装 + 校验绕过）
+ * 当前功能：过签（签名伪装 + 校验绕过）+ 各功能按 ModConfig 开关安装
+ *
+ * v1.17.0：除 SignatureBypass（过签，必须常开）和 SettingsEntry（设置页模块入口，常显）外，
+ * 其余功能均在 onPackageLoaded 时读 litemod_switches.conf，开关关闭的直接不 install。
  */
 public class MainHook extends XposedModule {
 
@@ -33,115 +36,49 @@ public class MainHook extends XposedModule {
         installed = true;
 
         ClassLoader cl = param.getDefaultClassLoader();
-        try {
-            SignatureBypass.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "SignatureBypass install failed", t);
+        ModConfig.load();
+
+        // 过签：常开，无开关
+        install("SignatureBypass", cl, null, () -> SignatureBypass.install(this, cl));
+        // 设置页「酷狗概念版模块」入口：常显，无开关
+        install("SettingsEntry", cl, null, () -> SettingsEntry.install(this, cl));
+
+        install("AdBlock", cl, ModConfig.KEY_AD_BLOCK, () -> AdBlock.install(this, cl));
+        install("VipAutoClaim", cl, ModConfig.KEY_VIP_AUTO, () -> VipAutoClaim.install(this, cl));
+        install("DownloadDecrypt", cl, ModConfig.KEY_DOWNLOAD, () -> DownloadDecrypt.install(this, cl));
+        install("AiUnlock", cl, ModConfig.KEY_AI, () -> AiUnlock.install(this, cl));
+        install("MineDynamicTab", cl, ModConfig.KEY_MINE_DYNAMIC, () -> MineDynamicTab.install(this, cl));
+        install("SpeedUp", cl, ModConfig.KEY_SPEEDUP, () -> SpeedUp.install(this, cl));
+        install("GuideKill", cl, ModConfig.KEY_GUIDE, () -> GuideKill.install(this, cl));
+        install("SettingsTrim", cl, ModConfig.KEY_SETTING_TRIM, () -> SettingsTrim.install(this, cl));
+        install("MineTrim", cl, ModConfig.KEY_MINE_TRIM, () -> MineTrim.install(this, cl));
+        install("NoFreeEntry", cl, ModConfig.KEY_NO_FREE, () -> NoFreeEntry.install(this, cl));
+        install("NoSecondFloor", cl, ModConfig.KEY_SECOND_FLOOR, () -> NoSecondFloor.install(this, cl));
+        install("NoFreeListenTab", cl, ModConfig.KEY_FREE_TAB, () -> NoFreeListenTab.install(this, cl));
+        install("NoFloatingPlus", cl, ModConfig.KEY_FLOAT_PLUS, () -> NoFloatingPlus.install(this, cl));
+        install("NoCards", cl, ModConfig.KEY_NO_CARDS, () -> NoCards.install(this, cl));
+        install("SearchBannerTrim", cl, ModConfig.KEY_SEARCH_BANNER, () -> SearchBannerTrim.install(this, cl));
+        install("WxShareBridge", cl, ModConfig.KEY_WX_SHARE, () -> WxShareBridge.install(this, cl));
+        install("ShareTrim", cl, ModConfig.KEY_SHARE_TRIM, () -> ShareTrim.install(this, cl));
+        install("EqUnlock", cl, ModConfig.KEY_EQ, () -> EqUnlock.install(this, cl));
+        install("VipPageTrim", cl, ModConfig.KEY_VIP_PAGE, () -> VipPageTrim.install(this, cl));
+        install("NoUpdate", cl, ModConfig.KEY_NO_UPDATE, () -> NoUpdate.install(this, cl));
+        install("Id3TagWriter", cl, ModConfig.KEY_ID3, () -> Id3TagWriter.install(this, cl));
+    }
+
+    /**
+     * 按开关安装单个功能。
+     * key == null → 无条件安装；key 对应开关 false → 跳过。
+     */
+    private void install(String name, ClassLoader cl, String key, Runnable action) {
+        if (key != null && !ModConfig.isEnabled(key)) {
+            log(Log.INFO, TAG, name + " disabled by ModConfig, skip");
+            return;
         }
         try {
-            AdBlock.install(this, cl);
+            action.run();
         } catch (Throwable t) {
-            log(Log.ERROR, TAG, "AdBlock install failed", t);
-        }
-        try {
-            VipAutoClaim.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "VipAutoClaim install failed", t);
-        }
-        try {
-            DownloadDecrypt.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "DownloadDecrypt install failed", t);
-        }
-        try {
-            AiUnlock.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "AiUnlock install failed", t);
-        }
-        try {
-            MineDynamicTab.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "MineDynamicTab install failed", t);
-        }
-        try {
-            SpeedUp.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "SpeedUp install failed", t);
-        }
-        try {
-            GuideKill.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "GuideKill install failed", t);
-        }
-        try {
-            SettingsTrim.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "SettingsTrim install failed", t);
-        }
-        try {
-            MineTrim.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "MineTrim install failed", t);
-        }
-        try {
-            NoFreeEntry.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "NoFreeEntry install failed", t);
-        }
-        try {
-            NoSecondFloor.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "NoSecondFloor install failed", t);
-        }
-        try {
-            NoFreeListenTab.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "NoFreeListenTab install failed", t);
-        }
-        try {
-            NoFloatingPlus.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "NoFloatingPlus install failed", t);
-        }
-        try {
-            NoCards.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "NoCards install failed", t);
-        }
-        try {
-            SearchBannerTrim.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "SearchBannerTrim install failed", t);
-        }
-        try {
-            WxShareBridge.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "WxShareBridge install failed", t);
-        }
-        try {
-            ShareTrim.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "ShareTrim install failed", t);
-        }
-        try {
-            EqUnlock.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "EqUnlock install failed", t);
-        }
-        try {
-            VipPageTrim.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "VipPageTrim install failed", t);
-        }
-        try {
-            NoUpdate.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "NoUpdate install failed", t);
-        }
-        try {
-            Id3TagWriter.install(this, cl);
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, "Id3TagWriter install failed", t);
+            log(Log.ERROR, TAG, name + " install failed", t);
         }
     }
 }

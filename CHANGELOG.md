@@ -2,6 +2,18 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.17.0 — 2026-12-24
+
+- **新增**：设置页增加「酷狗概念版模块」入口 + 全部功能开关
+  - 新 `SettingsEntry.java`：hook `SettingFragment.onCreate` / `PreferenceFragment.onStart` after，反射往 PreferenceScreen 末尾加一条宿主 `Preference`
+    （`r0` 标题 / `p0` 摘要 / `l0` 点击监听 / `PreferenceGroup.y0` 入列；key = `KG_LITE_MOD_SETTINGS`，重复进入幂等不重复加）
+  - 点击弹 MultiChoice `AlertDialog`：21 个功能逐项勾选；`保存` / `保存并重启酷狗`（`Process.killProcess(myPid())`）/ `取消`
+  - 新 `ModConfig.java`：开关落到宿主进程私有 `files/litemod_switches.conf`（`key=true|false`，一行一个）；
+    `onPackageLoaded` 阶段按 uid 推路径直接读（无需 Context），文件不存在 = 全部开启（与 1.16.0 行为一致）
+  - `MainHook`：除 `SignatureBypass`（过签，常开）和 `SettingsEntry`（入口，常显）外，21 个功能均按开关决定是否 `install`，关闭的记一行 log 跳过
+  - 开关修改后需强停/重启酷狗生效（「保存并重启酷狗」按钮一键完成）
+- versionCode 41
+
 ## v1.16.0 — 2026-12-22
 
 - **修复**：《黄梅戏》那次下载 v1.15.0 的 `b.n0` / `i.L1` 都没触发（走的是 native 引擎自己搬 temp→target），`.lrc` 又留在 app 目录

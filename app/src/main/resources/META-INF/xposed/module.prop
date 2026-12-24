@@ -1,5 +1,5 @@
 name=酷狗概念版模块
-description=酷狗概念版 5.3.4 过签：PackageManager 签名伪装为原版 + DetectUtils/cmic/libj 校验绕过
+description=酷狗概念版 5.3.4 模块：过签 + 去广告 + 自动领取 + 下载解密等 21 项功能，设置页有模块入口与开关
 author=zxvcbn123456
 source=https://github.com/zxvcbn123456/com.kugou.lite.DeepSeek
 minApiVersion=102
