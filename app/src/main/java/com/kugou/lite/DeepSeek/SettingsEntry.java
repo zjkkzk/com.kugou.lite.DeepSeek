@@ -10,23 +10,23 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.List;
 
-import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
 /**
- * 设置页「酷狗概念版模块」入口（v1.17.0）。
+ * 设置页「酷狗概念版模块」入口（v1.17.0，v1.17.1 改为并入 SettingsTrim 的现有 hook）。
+ *
+ * v1.17.0 自己另 hook 了 SettingFragment.onCreate / PreferenceFragment.onStart，
+ * 与 SettingsTrim 的同方法 hook 重复 —— 实机（HKP 2.0-281）上两个 hook 装上了但回调没触发、
+ * 一条 entry 日志都没有。v1.17.1 不再单独 hook：由 SettingsTrim 的 hook 回调里调 ensureFor(this)，
+ * 走已经实机验证会触发的同一条路径（settingstrim removed=14 的日志证明它跑）。
  *
  * 5.3.4 的 SettingFragment 继承 PreferenceFragment → KGSwipeBackActivity（是 Activity 不是 Fragment）。
- * 在 SettingFragment.onCreate / PreferenceFragment.onStart after 往 PreferenceScreen 末尾加一条
- * 宿主自己的 Preference（标题 r0 / 摘要 p0 / 点击 l0 / 加入 PreferenceGroup.y0），
- * 点击弹出 MultiChoice AlertDialog：勾选各功能开关，保存写 litemod_switches.conf，重启酷狗生效。
- *
- * 名字全部来自 5.3.4 dex 实测（baksmali 反编译 classes13.dex 核对）：
+ * 往 PreferenceScreen 末尾加一条宿主 Preference：
  *   Preference.r0(CharSequence)  -> setTitle（写字段 h，getter u()）
  *   Preference.p0(CharSequence)  -> setSummary（写字段 i，getter t()）
- *   Preference.l0(OnPreferenceClickListener) -> setOnPreferenceClickListener（写字段 f，点击时 X() 调 onPreferenceClick）
- *   Preference.n()               -> getKey
- *   PreferenceGroup.y0(Preference) -> addPreference（内部走 z0）
+ *   Preference.l0(OnPreferenceClickListener) -> 点击监听（写字段 f，点击时 X() 调 onPreferenceClick）
+ *   Preference.n()               -> getKey；字段 j = key
+ *   PreferenceGroup.y0(Preference) -> addPreference（内部 z0）
  */
 public final class SettingsEntry {
 
@@ -36,7 +36,6 @@ public final class SettingsEntry {
     private static final String SUMMARY = "功能开关 · 点击进入";
 
     private static final String CLS_SETTING = "com.kugou.android.setting.activity.SettingFragment";
-    private static final String CLS_PREF_FRAGMENT = "com.kugou.framework.setting.preference.PreferenceFragment";
     private static final String CLS_PREF = "com.kugou.framework.setting.preference.Preference";
     private static final String CLS_LISTENER = "com.kugou.framework.setting.preference.Preference$OnPreferenceClickListener";
 
@@ -44,56 +43,21 @@ public final class SettingsEntry {
 
     private SettingsEntry() {}
 
-    public static void install(XposedModule xposed, ClassLoader cl) {
+    /** 只记日志用；hook 由 SettingsTrim 统一装 */
+    public static void init(XposedModule xposed) {
         sXposed = xposed;
-        int n = 0;
-
-        try {
-            Class<?> cls = Class.forName(CLS_SETTING, false, cl);
-            Method onCreate = cls.getDeclaredMethod("onCreate", android.os.Bundle.class);
-            xposed.hook(onCreate)
-                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                    .intercept(chain -> {
-                        Object r = chain.proceed();
-                        try {
-                            ensure(chain.getThisObject());
-                        } catch (Throwable t) {
-                            log("entry onCreate error: " + t);
-                        }
-                        return r;
-                    });
-            n++;
-        } catch (Throwable t) {
-            log("hook SettingFragment.onCreate failed: " + t);
-        }
-
-        try {
-            Class<?> pf = Class.forName(CLS_PREF_FRAGMENT, false, cl);
-            Method onStart = pf.getDeclaredMethod("onStart");
-            xposed.hook(onStart)
-                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                    .intercept(chain -> {
-                        Object r = chain.proceed();
-                        try {
-                            ensure(chain.getThisObject());
-                        } catch (Throwable t) {
-                            log("entry onStart error: " + t);
-                        }
-                        return r;
-                    });
-            n++;
-        } catch (Throwable t) {
-            log("hook PreferenceFragment.onStart failed: " + t);
-        }
-
-        log("settings entry install done: hooks=" + n);
     }
 
     // ------------------------------------------------------------------ 入口注入
 
-    private static void ensure(Object activity) {
+    /** 由 SettingsTrim 的 onCreate/onStart after 回调调用 */
+    public static void ensureFor(Object activity) {
         if (activity == null || !(activity instanceof Context)) return;
-        if (!CLS_SETTING.equals(activity.getClass().getName())) return;
+        String cn = activity.getClass().getName();
+        if (!CLS_SETTING.equals(cn)) {
+            // 只在设置页加；PreferenceFragment.onStart 其他子类会进来，静默跳过
+            return;
+        }
         Context ctx = (Context) activity;
 
         Object screen;
@@ -104,8 +68,14 @@ public final class SettingsEntry {
             log("entry: getPreferenceScreen failed: " + t);
             return;
         }
-        if (screen == null) return;
-        if (hasEntry(screen)) return;
+        if (screen == null) {
+            log("entry: screen null (wait next hook)");
+            return;
+        }
+        if (hasEntry(screen)) {
+            log("entry: already present");
+            return;
+        }
 
         try {
             ClassLoader cl = activity.getClass().getClassLoader();

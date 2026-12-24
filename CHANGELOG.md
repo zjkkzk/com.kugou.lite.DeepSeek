@@ -2,6 +2,15 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.17.1 — 2026-12-24
+
+- **修复**：设置页「酷狗概念版模块」入口实机不出现（HKP 日志：`settings entry install done: hooks=2` 但整个 onCreate/onStart 期间没有一条 entry 日志）
+  - 根因方向：SettingsEntry 自己另 hook 了 `SettingFragment.onCreate` / `PreferenceFragment.onStart`，与 SettingsTrim 的 hook 撞同一方法；HKP 上两次 hook 注册都返回成功但回调没有进（SettingsTrim 的 trim 有触发 → 它的 hook 有效）
+  - 改法：SettingsEntry 不再自己 hook；`SettingsTrim.install(xposed, cl, trimEnabled)` 统一装 hook，`onCreate` / `onStart` after 里先 trim（开关控制）再 `SettingsEntry.ensureFor(this)`（始终执行）
+  - `MainHook`：SettingsTrim 常装（`trimEnabled = ModConfig.isEnabled("settingstrim")`，关掉只是不精简，入口照样在）
+  - SettingsEntry 加诊断日志：`entry: screen null` / `entry: already present` / `entry: added=… screenNow=…`
+- versionCode 42
+
 ## v1.17.0 — 2026-12-24
 
 - **新增**：设置页增加「酷狗概念版模块」入口 + 全部功能开关

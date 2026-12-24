@@ -37,6 +37,7 @@ public final class SettingsTrim {
     private static final String TAG = MainHook.TAG;
     private static XposedModule sXposed;
     private static ClassLoader sCl;
+    private static volatile boolean sTrimEnabled = true;
 
     private static final Set<String> REMOVE = new HashSet<String>();
 
@@ -65,8 +66,18 @@ public final class SettingsTrim {
     private SettingsTrim() {}
 
     public static void install(XposedModule xposed, ClassLoader cl) {
+        install(xposed, cl, true);
+    }
+
+    /**
+     * v1.17.1：设置页「酷狗概念版模块」入口改由这里统一驱动（SettingsTrim 的两条 hook 在 5.3.4 实机确认会触发）。
+     * trimEnabled=false 时只注入入口、不精简设置项（对应功能开关里的 settingstrim）。
+     */
+    public static void install(XposedModule xposed, ClassLoader cl, boolean trimEnabled) {
         sXposed = xposed;
         sCl = cl;
+        sTrimEnabled = trimEnabled;
+        SettingsEntry.init(xposed);
         int n = 0;
 
         try {
@@ -77,9 +88,14 @@ public final class SettingsTrim {
                     .intercept(chain -> {
                         Object r = chain.proceed();
                         try {
-                            trim(chain.getThisObject());
+                            if (sTrimEnabled) trim(chain.getThisObject());
                         } catch (Throwable t) {
                             log("settingstrim onCreate trim error: " + t);
+                        }
+                        try {
+                            SettingsEntry.ensureFor(chain.getThisObject());
+                        } catch (Throwable t) {
+                            log("settingstrim onCreate entry error: " + t);
                         }
                         return r;
                     });
@@ -97,9 +113,14 @@ public final class SettingsTrim {
                     .intercept(chain -> {
                         Object r = chain.proceed();
                         try {
-                            trim(chain.getThisObject());
+                            if (sTrimEnabled) trim(chain.getThisObject());
                         } catch (Throwable t) {
                             log("settingstrim onStart trim error: " + t);
+                        }
+                        try {
+                            SettingsEntry.ensureFor(chain.getThisObject());
+                        } catch (Throwable t) {
+                            log("settingstrim onStart entry error: " + t);
                         }
                         return r;
                     });
@@ -108,7 +129,7 @@ public final class SettingsTrim {
             log("hook PreferenceFragment.onStart failed: " + t);
         }
 
-        log("settingstrim install done: hooks=" + n);
+        log("settingstrim install done: hooks=" + n + " trim=" + trimEnabled);
     }
 
     private static void trim(Object fragment) {

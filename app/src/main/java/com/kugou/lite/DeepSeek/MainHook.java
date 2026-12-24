@@ -40,8 +40,6 @@ public class MainHook extends XposedModule {
 
         // 过签：常开，无开关
         install("SignatureBypass", cl, null, () -> SignatureBypass.install(this, cl));
-        // 设置页「酷狗概念版模块」入口：常显，无开关
-        install("SettingsEntry", cl, null, () -> SettingsEntry.install(this, cl));
 
         install("AdBlock", cl, ModConfig.KEY_AD_BLOCK, () -> AdBlock.install(this, cl));
         install("VipAutoClaim", cl, ModConfig.KEY_VIP_AUTO, () -> VipAutoClaim.install(this, cl));
@@ -50,7 +48,7 @@ public class MainHook extends XposedModule {
         install("MineDynamicTab", cl, ModConfig.KEY_MINE_DYNAMIC, () -> MineDynamicTab.install(this, cl));
         install("SpeedUp", cl, ModConfig.KEY_SPEEDUP, () -> SpeedUp.install(this, cl));
         install("GuideKill", cl, ModConfig.KEY_GUIDE, () -> GuideKill.install(this, cl));
-        install("SettingsTrim", cl, ModConfig.KEY_SETTING_TRIM, () -> SettingsTrim.install(this, cl));
+        install("SettingsTrim", cl, null, () -> SettingsTrim.install(this, cl, ModConfig.isEnabled(ModConfig.KEY_SETTING_TRIM)));
         install("MineTrim", cl, ModConfig.KEY_MINE_TRIM, () -> MineTrim.install(this, cl));
         install("NoFreeEntry", cl, ModConfig.KEY_NO_FREE, () -> NoFreeEntry.install(this, cl));
         install("NoSecondFloor", cl, ModConfig.KEY_SECOND_FLOOR, () -> NoSecondFloor.install(this, cl));
