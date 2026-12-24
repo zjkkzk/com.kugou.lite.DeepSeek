@@ -246,21 +246,9 @@ public final class SettingsEntry {
         return null;
     }
 
+    /** 全树扫描：入口实际插在「设置」分组里（非 root 直接子项），只扫一层会永远判漏 → 每次 onStart 重复注入 */
     private static boolean hasEntry(Object screen) {
-        try {
-            int count = countOf(screen);
-            for (int i = 0; i < count; i++) {
-                Object p = screen.getClass().getMethod("B0", int.class).invoke(screen, i);
-                if (p == null) continue;
-                try {
-                    Object k = p.getClass().getMethod("n").invoke(p);
-                    if (KEY.equals(k)) return true;
-                } catch (Throwable ignored) {
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
+        return findInTree(screen, KEY, 0) != null;
     }
 
     private static int countOf(Object group) {
