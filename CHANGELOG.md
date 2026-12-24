@@ -2,6 +2,17 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.18.0 — 2026-12-24
+
+- **设置页开关改成全屏页面**（原来点入口弹的是 65% 高的 AlertDialog 悬浮窗，不好看）
+  - `SettingsEntry.showPage(Activity)`：直接替换设置页 Activity 的 `android.R.id.content` 子 View，做成一整页——
+    顶部标题栏（`←` 返回 + 标题「酷狗概念版模块」+ 右侧「保存」）、中间 21 行「功能名 + Switch」列表（酷狗蓝 `#14AAF5`）、底部「保存 / 保存并重启酷狗」两个按钮
+  - 页面根 View 设 `focusableInTouchMode` + `OnKeyListener` 拦 `KEYCODE_BACK` → 恢复原设置页内容；`←` 按钮同一逻辑
+  - 沉浸式状态栏下自动补 `status_bar_height` 顶部 padding；重复点击入口不会叠第二层（按 tag 判重）
+  - 原 AlertDialog 保留为 `showDialogFallback`（拿不到 Activity/content 时兜底）
+  - 未新增 Activity（模块的 Activity 不在宿主 Manifest 里，不能 startActivity）
+- versionCode 47
+
 ## v1.17.4 — 2026-12-24
 
 - **入口位置**：插到设置页「隐私设置」条目（key=`PRIVACY_SETTING`，t.xml 0x7f100eef）下面

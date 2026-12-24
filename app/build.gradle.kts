@@ -17,8 +17,8 @@ android {
         applicationId = "com.kugou.lite.DeepSeek"
         minSdk = 26
         targetSdk = 35
-        versionCode = 46
-        versionName = "1.17.5"
+        versionCode = 47
+        versionName = "1.18.0"
     }
 
     signingConfigs {

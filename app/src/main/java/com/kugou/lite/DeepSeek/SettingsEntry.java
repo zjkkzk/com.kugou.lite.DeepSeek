@@ -1,11 +1,17 @@
 package com.kugou.lite.DeepSeek;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -126,9 +132,9 @@ public final class SettingsEntry {
                 if ("hashCode".equals(mn)) return System.identityHashCode(proxy);
                 if ("equals".equals(mn)) return proxy == (args != null && args.length > 0 ? args[0] : null);
                 try {
-                    showDialog(ctx);
+                    showSettings(ctx);
                 } catch (Throwable t) {
-                    log("entry: showDialog error: " + t);
+                    log("entry: showSettings error: " + t);
                 }
                 Class<?> rt = method.getReturnType();
                 if (rt == boolean.class) return true;
@@ -291,7 +297,255 @@ public final class SettingsEntry {
         return (int) (v * ctx.getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    private static void showDialog(Context ctx) {
+    /** 入口：能拿到 Activity 就打开全屏页面（像设置页那样），否则退回 Dialog */
+    private static void showSettings(Context ctx) {
+        if (ctx instanceof Activity) {
+            try {
+                if (showPage((Activity) ctx)) return;
+            } catch (Throwable t) {
+                log("page: open failed, fallback dialog: " + t);
+            }
+        }
+        showDialogFallback(ctx);
+    }
+
+    /** 页面根 View 的 tag：判断是否已打开 */
+    private static final String PAGE_TAG = "LiteModSettingsPage";
+
+    /**
+     * 全屏页面（v1.18.0）：直接替换设置页 Activity 的 android.R.id.content 子 View。
+     * 布局与酷狗设置页同款：顶部标题栏（← 返回 + 标题 + 保存）、中间 21 行开关列表、底部「保存 / 保存并重启酷狗」。
+     * 返回时把原 content 恢复回去，不改 Activity 栈、不新增 Activity（模块的 Activity 未在宿主 Manifest 注册，不能直接 startActivity）。
+     */
+    private static boolean showPage(final Activity act) {
+        final ViewGroup content = act.findViewById(android.R.id.content);
+        if (content == null) return false;
+
+        // 已打开则不重复
+        for (int i = 0; i < content.getChildCount(); i++) {
+            if (PAGE_TAG.equals(content.getChildAt(i).getTag())) return true;
+        }
+        final View original = content.getChildCount() > 0 ? content.getChildAt(0) : null;
+
+        final int n = ModConfig.FEATURES.length;
+        final boolean[] checked = ModConfig.readStates();
+
+        // 状态栏避让：content 顶到屏幕顶（沉浸式）时补状态栏高度
+        int sbh = statusBarHeight(act);
+        int[] loc = new int[2];
+        content.getLocationOnScreen(loc);
+        int topPad = Math.max(0, sbh - loc[1]);
+
+        final LinearLayout root = new LinearLayout(act);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xFFFFFFFF);
+        root.setTag(PAGE_TAG);
+        root.setPadding(0, topPad, 0, 0);
+        root.setClickable(true);
+        root.setFocusableInTouchMode(true);
+
+        final Runnable close = () -> {
+            try {
+                content.removeView(root);
+                if (original != null && original.getParent() == null) {
+                    content.addView(original, 0);
+                }
+            } catch (Throwable t) {
+                log("page: close failed: " + t);
+            }
+        };
+        final Runnable save = () -> {
+            boolean ok = ModConfig.save(act, checked);
+            Toast.makeText(act, ok ? "已保存，重启酷狗后生效" : "保存失败，看 log", Toast.LENGTH_SHORT).show();
+        };
+        final Runnable saveReboot = () -> {
+            ModConfig.save(act, checked);
+            try {
+                android.os.Process.killProcess(android.os.Process.myPid());
+            } catch (Throwable ignored) {
+            }
+        };
+
+        // ---- 顶部标题栏 ----
+        LinearLayout topBar = new LinearLayout(act);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setBackgroundColor(0xFFFFFFFF);
+        topBar.setPadding(dp(act, 4), 0, dp(act, 8), 0);
+
+        TextView back = new TextView(act);
+        back.setText("←");
+        back.setTextSize(22f);
+        back.setTextColor(0xFF222222);
+        back.setGravity(Gravity.CENTER);
+        back.setOnClickListener(v -> close.run());
+        topBar.addView(back, new LinearLayout.LayoutParams(dp(act, 44), dp(act, 52)));
+
+        TextView title = new TextView(act);
+        title.setText("酷狗概念版模块");
+        title.setTextSize(17f);
+        title.setTextColor(0xFF222222);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setSingleLine(true);
+        topBar.addView(title, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView saveTop = new TextView(act);
+        saveTop.setText("保存");
+        saveTop.setTextSize(15f);
+        saveTop.setTextColor(COLOR_BLUE);
+        saveTop.setTypeface(Typeface.DEFAULT_BOLD);
+        saveTop.setPadding(dp(act, 12), dp(act, 8), dp(act, 12), dp(act, 8));
+        saveTop.setOnClickListener(v -> save.run());
+        topBar.addView(saveTop, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        root.addView(topBar, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(act, 52)));
+
+        View topDiv = new View(act);
+        topDiv.setBackgroundColor(0xFFF0F0F0);
+        root.addView(topDiv, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(act, 1))));
+
+        // ---- 开关列表 ----
+        LinearLayout list = new LinearLayout(act);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setBackgroundColor(0xFFFFFFFF);
+
+        TextView hint = new TextView(act);
+        hint.setText("功能开关 · 关闭后重启酷狗生效");
+        hint.setTextSize(12f);
+        hint.setTextColor(0xFF999999);
+        hint.setPadding(dp(act, 16), dp(act, 12), dp(act, 16), dp(act, 12));
+        list.addView(hint, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        int padH = dp(act, 16);
+        for (int i = 0; i < n; i++) {
+            final int idx = i;
+
+            LinearLayout row = new LinearLayout(act);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(padH, dp(act, 12), padH, dp(act, 12));
+            row.setMinimumHeight(dp(act, 52));
+
+            TextView tv = new TextView(act);
+            tv.setText(ModConfig.FEATURES[i][1]);
+            tv.setTextSize(15f);
+            tv.setTextColor(0xFF333333);
+            row.addView(tv, new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            Switch sw = new Switch(act);
+            sw.setChecked(checked[i]);
+            sw.setFocusable(false);
+            sw.setFocusableInTouchMode(false);
+            // 开关配色：酷狗蓝 / 灰
+            try {
+                sw.setThumbTintList(new ColorStateList(
+                        new int[][]{{android.R.attr.state_checked}, {}},
+                        new int[]{COLOR_BLUE, COLOR_THUMB_OFF}));
+                sw.setTrackTintList(new ColorStateList(
+                        new int[][]{{android.R.attr.state_checked}, {}},
+                        new int[]{COLOR_BLUE, COLOR_GRAY_TRACK}));
+            } catch (Throwable ignored) {
+            }
+            sw.setOnCheckedChangeListener((btn, isChecked) -> checked[idx] = isChecked);
+            row.addView(sw, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            list.addView(row, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            View div = new View(act);
+            div.setBackgroundColor(0xFFF5F5F5);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(act, 1)));
+            dlp.setMargins(padH, 0, padH, 0);
+            list.addView(div, dlp);
+        }
+
+        ScrollView sv = new ScrollView(act);
+        sv.setBackgroundColor(0xFFFFFFFF);
+        sv.setFillViewport(true);
+        sv.addView(list, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        root.addView(sv, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // ---- 底部按钮栏 ----
+        View botDiv = new View(act);
+        botDiv.setBackgroundColor(0xFFF0F0F0);
+        root.addView(botDiv, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(act, 1))));
+
+        LinearLayout bottom = new LinearLayout(act);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setBackgroundColor(0xFFFFFFFF);
+        bottom.setPadding(dp(act, 16), dp(act, 10), dp(act, 16), dp(act, 14));
+
+        TextView btnSave = new TextView(act);
+        btnSave.setText("保存");
+        btnSave.setTextSize(15f);
+        btnSave.setTextColor(0xFF333333);
+        btnSave.setGravity(Gravity.CENTER);
+        btnSave.setBackground(roundBg(0xFFF1F3F5, dp(act, 22)));
+        btnSave.setOnClickListener(v -> save.run());
+
+        TextView btnReboot = new TextView(act);
+        btnReboot.setText("保存并重启酷狗");
+        btnReboot.setTextSize(15f);
+        btnReboot.setTextColor(0xFFFFFFFF);
+        btnReboot.setTypeface(Typeface.DEFAULT_BOLD);
+        btnReboot.setGravity(Gravity.CENTER);
+        btnReboot.setBackground(roundBg(COLOR_BLUE, dp(act, 22)));
+        btnReboot.setOnClickListener(v -> saveReboot.run());
+
+        LinearLayout.LayoutParams blp1 = new LinearLayout.LayoutParams(0, dp(act, 44), 1f);
+        blp1.rightMargin = dp(act, 10);
+        bottom.addView(btnSave, blp1);
+        bottom.addView(btnReboot, new LinearLayout.LayoutParams(0, dp(act, 44), 1.6f));
+
+        root.addView(bottom, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // 返回键：root 持有焦点时拦 BACK，恢复设置页原内容
+        root.setOnKeyListener((v, keyCode, event) -> {
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.getAction() == KeyEvent.ACTION_UP) close.run();
+                return true;
+            }
+            return false;
+        });
+
+        if (original != null) content.removeView(original);
+        content.addView(root, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.requestFocus();
+        log("page: opened n=" + n + " topPad=" + topPad);
+        return true;
+    }
+
+    private static int statusBarHeight(Context ctx) {
+        try {
+            int res = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
+            if (res > 0) return ctx.getResources().getDimensionPixelSize(res);
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    private static GradientDrawable roundBg(int color, int radiusPx) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(radiusPx);
+        return g;
+    }
+
+    /** 旧版 AlertDialog（v1.17.4 那套）：拿不到 Activity / content 时兜底 */
+    private static void showDialogFallback(Context ctx) {
         final int n = ModConfig.FEATURES.length;
         final boolean[] checked = ModConfig.readStates();
 
@@ -321,7 +575,6 @@ public final class SettingsEntry {
 
             Switch sw = new Switch(ctx);
             sw.setChecked(checked[i]);
-            // 开关配色：酷狗蓝 / 灰
             try {
                 sw.setThumbTintList(new ColorStateList(
                         new int[][]{{android.R.attr.state_checked}, {}},
@@ -351,10 +604,9 @@ public final class SettingsEntry {
         ScrollView sv = new ScrollView(ctx);
         sv.setBackgroundColor(0xFFFFFFFF);
         sv.addView(list);
-        // 限制高度：屏幕 65%
         int maxH = (int) (ctx.getResources().getDisplayMetrics().heightPixels * 0.65f);
-        sv.setLayoutParams(new android.view.ViewGroup.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, maxH));
+        sv.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, maxH));
 
         AlertDialog.Builder b = new AlertDialog.Builder(ctx,
                 android.R.style.Theme_DeviceDefault_Light_Dialog_Alert);
