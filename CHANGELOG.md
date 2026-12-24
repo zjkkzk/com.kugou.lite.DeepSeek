@@ -2,6 +2,16 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.18.2 — 2026-12-24
+
+- **修复**：换一台设备（同为 5.3.4 / HKP / 同版本模块）装好后「3D丽音Plus」在蝰蛇音效官方列表里**根本不出现**
+  - 根因：列表构造 `com.kugou.android.app.eq.utils.EQFunctionUtil.B()Ljava/util/List;` 里，`h0 == -16`（A18 3D丽音Plus）要过两道闸才被 `add` 进返回列表：
+    `SimpleConfigHandler$Companion.isShow3DLiyinPlus()Z` **&&** `com.kugou.android.app.eq.i.a()Z`
+  - `isShow3DLiyinPlus()` 读 AB 配置 `TME3Dliyinplusshiyong` 的 `is_show_first`（`SimpleConfigHandler.a("is_show_first", 0)`，默认 0）；AB 没命中的设备返回 false → 列表里直接滤掉 3D丽音Plus，点什么都没有（原有 EqUnlock 只 hook 了 `eq.i.a()`，管的是「设备支持」那一道）
+  - 新增 hook：`com.kugou.android.tmeab.SimpleConfigHandler$Companion.isShow3DLiyinPlus()Z` → 恒 `true`（只影响 3D丽音Plus 的显示判断，不影响其它音效）
+  - EqUnlock hook 数 5 → 6，日志 `equnlock install done: hooks=6`
+- versionCode 49
+
 ## v1.18.1 — 2026-12-24
 
 - **返回按钮改酷狗同款**：`←` 文字换成宿主设置页的返回图标（`com.kugou.common.R$drawable.comm_titlebar_back_selector` → `res/m/fy.xml` → `kg_common_title_back` 60x60 webp，`ImageView` + `scaleType=center` + 黑色 tint `#222222` + `selectableItemBackgroundBorderless` 水波纹；反射 `R$drawable` 字段取 id，取不到退回文字 `←`）

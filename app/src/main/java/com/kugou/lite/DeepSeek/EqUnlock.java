@@ -37,6 +37,9 @@ public final class EqUnlock {
     private static final String CLS_EQ_UTILS_A = "com.kugou.android.app.eq.utils.a";
     private static final String CLS_FEE_INTERCEPT =
             "com.kugou.framework.musicfees.feefront.FeeFrontInterceptDialogUtils";
+    /** v1.18.2：3D丽音Plus 在「官方音效」列表里出不出现，由这个 AB 开关决定 */
+    private static final String CLS_SIMPLE_CFG_COMPANION =
+            "com.kugou.android.tmeab.SimpleConfigHandler$Companion";
     /** 3D丽音Plus 的音效 id（"A18"，d.C() 里映射到 -0x10） */
     private static final long EFFECT_ID_3D_LIYIN_PLUS = -16L;
 
@@ -127,6 +130,22 @@ public final class EqUnlock {
             n++;
         } catch (Throwable t) {
             log("hook FeeFrontInterceptDialogUtils.h failed: " + t);
+        }
+
+        // 6) com.kugou.android.tmeab.SimpleConfigHandler$Companion.isShow3DLiyinPlus()Z → 恒 true
+        //    官方音效列表 EQFunctionUtil.B() 里过滤 h0==-16（A18 3D丽音Plus）的三道闸之一：
+        //      isShow3DLiyinPlus()（AB 开关 TME3Dliyinplusshiyong 的 is_show_first，默认 0）
+        //      && eq.i.a()（已 hook 恒 true）
+        //    is_show_first==0 的设备（另一台手机换个账号/换机型）列表里直接没有 3D丽音Plus 这一项
+        try {
+            Class<?> companion = Class.forName(CLS_SIMPLE_CFG_COMPANION, false, cl);
+            Method isShow = companion.getDeclaredMethod("isShow3DLiyinPlus");
+            xposed.hook(isShow)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(chain -> Boolean.TRUE);
+            n++;
+        } catch (Throwable t) {
+            log("hook SimpleConfigHandler.isShow3DLiyinPlus failed: " + t);
         }
 
         log("equnlock install done: hooks=" + n);
