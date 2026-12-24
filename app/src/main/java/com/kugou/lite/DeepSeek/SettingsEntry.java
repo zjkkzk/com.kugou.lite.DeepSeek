@@ -40,6 +40,9 @@ public final class SettingsEntry {
     private static final String CLS_LISTENER = "com.kugou.framework.setting.preference.Preference$OnPreferenceClickListener";
 
     private static XposedModule sXposed;
+    /** 每个 class 只打一次诊断日志，防止刷屏 */
+    private static final java.util.Set<String> diagOnce = java.util.Collections.newSetFromMap(
+            new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
 
     private SettingsEntry() {}
 
@@ -52,9 +55,20 @@ public final class SettingsEntry {
 
     /** 由 SettingsTrim 的 onCreate/onStart after 回调调用 */
     public static void ensureFor(Object activity) {
-        if (activity == null || !(activity instanceof Context)) return;
+        if (activity == null) return;
         String cn = activity.getClass().getName();
-        if (!CLS_SETTING.equals(cn)) {
+        boolean isCtx = activity instanceof Context;
+        boolean isSetting;
+        try {
+            Class<?> sf = Class.forName(CLS_SETTING, false, activity.getClass().getClassLoader());
+            isSetting = sf.isInstance(activity);
+        } catch (Throwable t) {
+            isSetting = CLS_SETTING.equals(cn);
+        }
+        if (diagOnce.add(cn)) {
+            log("entry: call cls=" + cn + " isCtx=" + isCtx + " isSetting=" + isSetting);
+        }
+        if (!isCtx || !isSetting) {
             // 只在设置页加；PreferenceFragment.onStart 其他子类会进来，静默跳过
             return;
         }
@@ -113,6 +127,14 @@ public final class SettingsEntry {
                 return null;
             });
             prefCls.getMethod("l0", lcls).invoke(pref, listener);
+
+            // 排序：Preference.m0(int) = setOrder（写字段 g，o() 读 g，compareTo 按 g 排）
+            // 设 Integer.MIN_VALUE → 插到 PreferenceScreen 最顶部（y0/z0 里 binarySearch 按 order 插入）
+            try {
+                prefCls.getMethod("m0", int.class).invoke(pref, Integer.MIN_VALUE);
+            } catch (Throwable t) {
+                log("entry: set order failed: " + t);
+            }
 
             // 加进 PreferenceScreen：首选 PreferenceGroup.y0(Preference)，失败再直接加内部 List
             boolean added = false;

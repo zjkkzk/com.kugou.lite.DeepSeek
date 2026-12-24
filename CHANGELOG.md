@@ -2,6 +2,13 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.17.2 — 2026-12-24
+
+- **修复**：设置页入口仍不出现。v1.17.1 实机 HKP 日志（10:00:41 / 10:02:13）显示 `settingstrim removed=14 screenNow=9` 正常，但 `SettingsEntry.ensureFor` 一条 `entry:` 日志都没有 → 说明卡在入口的静默 return（`CLS_SETTING.equals(activity.getClass().getName())`）
+  - 改成 `Class.forName(CLS_SETTING).isInstance(activity)`（接受 SettingFragment 子类），并加一次性诊断日志 `entry: call cls=<类名> isCtx=<bool> isSetting=<bool>`
+  - **入口改到设置页最顶部**：`Preference.m0(int)` = `setOrder`（写字段 g，`o()` 读 g，`compareTo` 按 g 排）→ 设为 `Integer.MIN_VALUE` 再 `y0` 入列（`PreferenceGroup.z0` 内部 `Collections.binarySearch` 按 order 找插入点，MIN 值落在第 1 行）
+- versionCode 43
+
 ## v1.17.1 — 2026-12-24
 
 - **修复**：设置页「酷狗概念版模块」入口实机不出现（HKP 日志：`settings entry install done: hooks=2` 但整个 onCreate/onStart 期间没有一条 entry 日志）
