@@ -2,6 +2,12 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.18.1 — 2026-12-24
+
+- **返回按钮改酷狗同款**：`←` 文字换成宿主设置页的返回图标（`com.kugou.common.R$drawable.comm_titlebar_back_selector` → `res/m/fy.xml` → `kg_common_title_back` 60x60 webp，`ImageView` + `scaleType=center` + 黑色 tint `#222222` + `selectableItemBackgroundBorderless` 水波纹；反射 `R$drawable` 字段取 id，取不到退回文字 `←`）
+- **入口改名**：设置页入口标题、页面标题、Dialog 兜底标题统一改为「**酷狗概念版高级功能**」
+- versionCode 48
+
 ## v1.18.0 — 2026-12-24
 
 - **设置页开关改成全屏页面**（原来点入口弹的是 65% 高的 AlertDialog 悬浮窗，不好看）

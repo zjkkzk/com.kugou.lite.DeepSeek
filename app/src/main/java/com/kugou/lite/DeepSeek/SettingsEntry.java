@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.PorterDuff;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.util.Log;
 import android.view.Gravity;
@@ -12,6 +14,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -45,7 +48,7 @@ public final class SettingsEntry {
 
     private static final String TAG = MainHook.TAG;
     private static final String KEY = "KG_LITE_MOD_SETTINGS";
-    private static final String TITLE = "酷狗概念版模块";
+    private static final String TITLE = "酷狗概念版高级功能";
     private static final String SUMMARY = "功能开关 · 点击进入";
     /** 插入锚点：设置页「隐私设置」条目的 key（5.3.4 t.xml 0x7f100eef） */
     private static final String KEY_PRIVACY = "PRIVACY_SETTING";
@@ -373,16 +376,37 @@ public final class SettingsEntry {
         topBar.setBackgroundColor(0xFFFFFFFF);
         topBar.setPadding(dp(act, 4), 0, dp(act, 8), 0);
 
-        TextView back = new TextView(act);
-        back.setText("←");
-        back.setTextSize(22f);
-        back.setTextColor(0xFF222222);
-        back.setGravity(Gravity.CENTER);
+        // 返回按钮：酷狗设置页同款（TitleDelegate 的 comm_titlebar_back_selector → kg_common_title_back 60x60 白图标 + 黑色 tint）
+        View back;
+        Drawable backIcon = loadKugouBackDrawable(act);
+        if (backIcon != null) {
+            ImageView iv = new ImageView(act);
+            iv.setImageDrawable(backIcon);
+            iv.setScaleType(ImageView.ScaleType.CENTER);
+            iv.setColorFilter(0xFF222222, PorterDuff.Mode.SRC_IN);
+            iv.setContentDescription("返回");
+            try {
+                android.util.TypedValue tv = new android.util.TypedValue();
+                if (act.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)
+                        && tv.resourceId != 0) {
+                    iv.setBackgroundResource(tv.resourceId);
+                }
+            } catch (Throwable ignored) {
+            }
+            back = iv;
+        } else {
+            TextView tv = new TextView(act);
+            tv.setText("←");
+            tv.setTextSize(22f);
+            tv.setTextColor(0xFF222222);
+            tv.setGravity(Gravity.CENTER);
+            back = tv;
+        }
         back.setOnClickListener(v -> close.run());
         topBar.addView(back, new LinearLayout.LayoutParams(dp(act, 44), dp(act, 52)));
 
         TextView title = new TextView(act);
-        title.setText("酷狗概念版模块");
+        title.setText(TITLE);
         title.setTextSize(17f);
         title.setTextColor(0xFF222222);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -528,6 +552,22 @@ public final class SettingsEntry {
         return true;
     }
 
+    /** 酷狗设置页同款返回图标：com.kugou.common.R$drawable.comm_titlebar_back_selector (0x7f080281 → res/m/fy.xml → kg_common_title_back 60x60 webp) */
+    private static Drawable loadKugouBackDrawable(Context ctx) {
+        try {
+            Class<?> r = Class.forName("com.kugou.common.R$drawable", false, ctx.getClassLoader());
+            int id = r.getField("comm_titlebar_back_selector").getInt(null);
+            if (id != 0) return ctx.getResources().getDrawable(id, ctx.getTheme());
+        } catch (Throwable ignored) {
+        }
+        try {
+            int id = ctx.getResources().getIdentifier("comm_titlebar_back_selector", "drawable", ctx.getPackageName());
+            if (id != 0) return ctx.getResources().getDrawable(id, ctx.getTheme());
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     private static int statusBarHeight(Context ctx) {
         try {
             int res = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
@@ -610,7 +650,7 @@ public final class SettingsEntry {
 
         AlertDialog.Builder b = new AlertDialog.Builder(ctx,
                 android.R.style.Theme_DeviceDefault_Light_Dialog_Alert);
-        b.setTitle("酷狗概念版模块 · 功能开关");
+        b.setTitle(TITLE + " · 功能开关");
         b.setView(sv);
         b.setPositiveButton("保存", (d, w) -> {
             boolean ok = ModConfig.save(ctx, checked);
