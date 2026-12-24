@@ -76,6 +76,12 @@ public final class ModConfig {
 
     private static final Map<String, Boolean> sMap = new LinkedHashMap<>();
     private static volatile boolean sLoaded = false;
+    private static volatile io.github.libxposed.api.XposedModule sXposed;
+
+    /** 让 config 的日志也进 HKP/xposed 日志（只 Log.i 的话 HKP 日志看不到） */
+    public static void attach(io.github.libxposed.api.XposedModule xposed) {
+        sXposed = xposed;
+    }
 
     private ModConfig() {}
 
@@ -172,6 +178,10 @@ public final class ModConfig {
     }
 
     private static void log(String msg) {
+        try {
+            if (sXposed != null) sXposed.log(Log.INFO, TAG, msg);
+        } catch (Throwable ignored) {
+        }
         try {
             Log.i(TAG, msg);
         } catch (Throwable ignored) {

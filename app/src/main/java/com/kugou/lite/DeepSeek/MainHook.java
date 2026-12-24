@@ -36,7 +36,11 @@ public class MainHook extends XposedModule {
         installed = true;
 
         ClassLoader cl = param.getDefaultClassLoader();
+        ModConfig.attach(this);
         ModConfig.load();
+        int off = 0;
+        for (String[] f : ModConfig.FEATURES) if (!ModConfig.isEnabled(f[0])) off++;
+        log(Log.INFO, TAG, "config: disabled " + off + "/" + ModConfig.FEATURES.length);
 
         // 过签：常开，无开关
         install("SignatureBypass", cl, null, () -> SignatureBypass.install(this, cl));

@@ -157,6 +157,26 @@ public final class SettingsEntry {
                 }
             }
             log("entry: added=" + added + " screenNow=" + countOf(screen));
+
+            // 置顶：Preference.compareTo 有「order==MAX 时改按 title 排」的分支，binarySearch 插位不可控（实测落到底部）。
+            // 所以 add 完之后直接把条目从 List 里挪到 index 0，再 D()（notifyChanged）刷新。
+            try {
+                Field lf = findListField(screen.getClass());
+                if (lf != null && lf.get(screen) instanceof List) {
+                    @SuppressWarnings("unchecked")
+                    List<Object> list = (List<Object>) lf.get(screen);
+                    if (list.remove(pref)) {
+                        list.add(0, pref);
+                        try {
+                            screen.getClass().getMethod("D").invoke(screen);
+                        } catch (Throwable ignored) {
+                        }
+                        log("entry: moved to top index=0");
+                    }
+                }
+            } catch (Throwable t) {
+                log("entry: move top failed: " + t);
+            }
         } catch (Throwable t) {
             log("entry: inject failed: " + t);
         }
@@ -217,8 +237,9 @@ public final class SettingsEntry {
         final boolean[] checked = ModConfig.readStates();
 
         AlertDialog.Builder b = new AlertDialog.Builder(ctx);
-        b.setTitle("酷狗概念版模块 · 功能开关");
-        b.setMessage("勾选 = 启用；修改后需重启酷狗生效");
+        // 注意：setMessage + setMultiChoiceItems 在 AlertDialog 里会优先显示 message，多选列表会被挤掉（v1.17.2 实机现象：只有标题/提示/三个按钮，21 项空白）
+        // 所以这里不设 message，提示语并进标题。
+        b.setTitle("酷狗概念版模块 · 功能开关（勾选=启用，重启生效）");
         b.setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked);
         b.setPositiveButton("保存", (d, w) -> {
             boolean ok = ModConfig.save(ctx, checked);

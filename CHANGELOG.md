@@ -2,6 +2,14 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.17.3 — 2026-12-24
+
+- **修复**：开关 Dialog 进去是空的（只有标题/提示/按钮，21 项列表没显示）——`AlertDialog.Builder` 上同时 `setMessage` + `setMultiChoiceItems` 时，message 把多选列表挤掉
+  - 去掉 `setMessage`，提示语并进标题：「酷狗概念版模块 · 功能开关（勾选=启用，重启生效）」
+- **入口置顶**：`y0` 的 `binarySearch` 受 `Preference.compareTo` 的「order==MAX 时改按 title 排」分支影响，插位不可控（实测落底部）→ add 完之后从 PreferenceScreen 的 List 字段里 `remove` 再 `add(0, pref)`，再 `D()`（notifyChanged）刷新
+- `ModConfig` 加 `attach(xposed)`，`config: loaded/saved/disabled x/21` 日志进 HKP 日志（原来只 Log.i 看不到）
+- versionCode 44
+
 ## v1.17.2 — 2026-12-24
 
 - **修复**：设置页入口仍不出现。v1.17.1 实机 HKP 日志（10:00:41 / 10:02:13）显示 `settingstrim removed=14 screenNow=9` 正常，但 `SettingsEntry.ensureFor` 一条 `entry:` 日志都没有 → 说明卡在入口的静默 return（`CLS_SETTING.equals(activity.getClass().getName())`）
