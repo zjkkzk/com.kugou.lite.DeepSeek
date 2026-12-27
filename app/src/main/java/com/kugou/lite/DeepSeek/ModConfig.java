@@ -48,6 +48,8 @@ public final class ModConfig {
     public static final String KEY_VIP_PAGE     = "vippage";
     public static final String KEY_NO_UPDATE    = "noupdate";
     public static final String KEY_ID3          = "id3";
+    public static final String KEY_FLOATING_BAR = "floatingbar";
+    public static final String KEY_LIQUID_GLASS = "liquidglass";
 
     /** {key, 显示名} —— 设置页 Dialog 的列表顺序 */
     public static final String[][] FEATURES = {
@@ -72,6 +74,8 @@ public final class ModConfig {
             {KEY_VIP_PAGE,     "会员页 H5 精简"},
             {KEY_NO_UPDATE,    "禁止更新"},
             {KEY_ID3,          "下载写 ID3 标签 / .lrc 歌词"},
+            {KEY_FLOATING_BAR, "液态玻璃悬浮底栏（胶囊）"},
+            {KEY_LIQUID_GLASS, "悬浮底栏：液态玻璃（关=实色圆角兜底）"},
     };
 
     private static final Map<String, Boolean> sMap = new LinkedHashMap<>();

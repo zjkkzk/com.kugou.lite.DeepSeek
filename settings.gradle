@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "com.kugou.lite.DeepSeek"
-include(":app")
+include ':app'

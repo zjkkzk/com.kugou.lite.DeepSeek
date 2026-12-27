@@ -1,5 +1,5 @@
 name=酷狗概念版模块
-description=酷狗概念版 5.3.4 模块：过签 + 去广告 + 自动领取 + 下载解密等 21 项功能，设置页有模块入口与开关
+description=酷狗概念版 5.3.4 模块：过签 + 去广告 + 自动领取 + 下载解密 + 液态玻璃悬浮底栏等 23 项功能，设置页有模块入口与开关
 author=zxvcbn123456
 source=https://github.com/zxvcbn123456/com.kugou.lite.DeepSeek
 minApiVersion=102

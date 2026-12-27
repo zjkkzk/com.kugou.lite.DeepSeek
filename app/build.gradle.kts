@@ -11,14 +11,15 @@ val hasReleaseKey = ksProps.getProperty("storeFile") != null
 
 android {
     namespace = "com.kugou.lite.DeepSeek"
-    compileSdk = 35
+    compileSdk = 37
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "com.kugou.lite.DeepSeek"
         minSdk = 26
         targetSdk = 35
-        versionCode = 49
-        versionName = "1.18.2"
+        versionCode = 50
+        versionName = "1.18.3"
     }
 
     signingConfigs {

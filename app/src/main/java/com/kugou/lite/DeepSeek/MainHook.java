@@ -66,6 +66,7 @@ public class MainHook extends XposedModule {
         install("VipPageTrim", cl, ModConfig.KEY_VIP_PAGE, () -> VipPageTrim.install(this, cl));
         install("NoUpdate", cl, ModConfig.KEY_NO_UPDATE, () -> NoUpdate.install(this, cl));
         install("Id3TagWriter", cl, ModConfig.KEY_ID3, () -> Id3TagWriter.install(this, cl));
+        install("GlassBar", cl, ModConfig.KEY_FLOATING_BAR, () -> GlassBar.install(this, cl));
     }
 
     /**

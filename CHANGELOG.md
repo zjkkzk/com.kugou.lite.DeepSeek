@@ -2,6 +2,23 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.18.3 — 2026-12-27
+
+- **新增：液态玻璃悬浮底栏（与 KuGouLitePlus-bldf1 v1.3.14 同款）**
+  - 移植 bldf1 版 `glass/` 包（GlassConfig / GlassShader / GlassTarget / LiquidGlass / LiquidGlassImpl）与
+    `FloatingTabBar.kt`（含 5.3.4 的 `applyTo534`：fm2 底板左右内缩 16dp、62dp 半高胶囊 outline（顶对齐）、
+    隐藏 fm1/fm3 实心底、LiquidGlass 挂 fm2（MATCH_PARENT×62dp，录 MainContainerLayout）、
+    显隐目标 fx4、atl/fly 抬到 6dp+1 防被胶囊挡）
+  - 新增 `GlassBar.java` 最小驱动：hook `Activity.onResume` 取当前 Activity，主线程 Handler 每 500ms
+    `FloatingTabBar.ensure(activity, decor)` / 已改造后每 4s `verify()` / 关开关 `restore()`
+  - 新增两个开关（ModConfig.FEATURES 末尾）：
+    - `floatingbar`「液态玻璃悬浮底栏（胶囊）」
+    - `liquidglass`「悬浮底栏：液态玻璃（关=实色圆角兜底）」
+  - 新增 `GlassLog.java`：日志落 `/storage/emulated/0/Download/KuGouGlass.log`（同时进 Xposed 日志）
+  - 构建升级：AGP 8.7.3→9.4.1、Gradle 8.9→9.8.2、compileSdk 35→37（Kotlin 由 AGP 内置，无需 kotlin 插件）；
+    root/settings 的 .kts 改回 groovy（.kts 在离线环境解析 classpath 失败）
+  - versionCode 50
+
 ## v1.18.2 — 2026-12-24
 
 - **修复**：换一台设备（同为 5.3.4 / HKP / 同版本模块）装好后「3D丽音Plus」在蝰蛇音效官方列表里**根本不出现**
