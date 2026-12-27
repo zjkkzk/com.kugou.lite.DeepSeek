@@ -292,6 +292,26 @@ public final class SettingsEntry {
     // ------------------------------------------------------------------ 设置 Dialog
 
     /** 酷狗蓝（概念版主题色） */
+    /** 设置页分组：{分类名, key...}（v1.18.4） */
+    private static final String[][] GROUPS = {
+            {"会员 · 音效", ModConfig.KEY_VIP_AUTO, ModConfig.KEY_EQ, ModConfig.KEY_VIP_PAGE},
+            {"下载", ModConfig.KEY_DOWNLOAD, ModConfig.KEY_AI, ModConfig.KEY_ID3},
+            {"界面净化", ModConfig.KEY_AD_BLOCK, ModConfig.KEY_GUIDE, ModConfig.KEY_SETTING_TRIM,
+                    ModConfig.KEY_MINE_TRIM, ModConfig.KEY_MINE_DYNAMIC, ModConfig.KEY_NO_FREE,
+                    ModConfig.KEY_SECOND_FLOOR, ModConfig.KEY_FREE_TAB, ModConfig.KEY_FLOAT_PLUS,
+                    ModConfig.KEY_NO_CARDS, ModConfig.KEY_SEARCH_BANNER},
+            {"底栏", ModConfig.KEY_FLOATING_BAR, ModConfig.KEY_LIQUID_GLASS},
+            {"系统 · 分享", ModConfig.KEY_SPEEDUP, ModConfig.KEY_NO_UPDATE, ModConfig.KEY_WX_SHARE,
+                    ModConfig.KEY_SHARE_TRIM},
+    };
+
+    private static int featureIndex(String key) {
+        for (int i = 0; i < ModConfig.FEATURES.length; i++) {
+            if (ModConfig.FEATURES[i][0].equals(key)) return i;
+        }
+        return -1;
+    }
+
     private static final int COLOR_BLUE = 0xFF14AAF5;
     private static final int COLOR_GRAY_TRACK = 0x33707070;
     private static final int COLOR_THUMB_OFF = 0xFFF7F7F7;
@@ -432,67 +452,141 @@ public final class SettingsEntry {
         root.addView(topDiv, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(act, 1))));
 
-        // ---- 开关列表 ----
+        // ---- 开关列表（v1.18.4：按分类分组 + 白底圆角卡片）----
         LinearLayout list = new LinearLayout(act);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setBackgroundColor(0xFFFFFFFF);
+        list.setBackgroundColor(0xFFF4F6F8);
+        list.setPadding(0, 0, 0, dp(act, 14));
 
         TextView hint = new TextView(act);
-        hint.setText("功能开关 · 关闭后重启酷狗生效");
+        hint.setText("共 " + n + " 项 · 关闭后重启酷狗生效");
         hint.setTextSize(12f);
-        hint.setTextColor(0xFF999999);
-        hint.setPadding(dp(act, 16), dp(act, 12), dp(act, 16), dp(act, 12));
+        hint.setTextColor(0xFF9AA0A6);
+        hint.setPadding(dp(act, 22), dp(act, 12), dp(act, 22), dp(act, 2));
         list.addView(hint, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        int padH = dp(act, 16);
+        // 分组：GROUPS 里列出的 key 按组显示；没列到的进「其他」
+        java.util.ArrayList<String[]> sections = new java.util.ArrayList<>();
+        for (String[] g : GROUPS) sections.add(g);
+        java.util.ArrayList<String> rest = new java.util.ArrayList<>();
         for (int i = 0; i < n; i++) {
-            final int idx = i;
-
-            LinearLayout row = new LinearLayout(act);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(padH, dp(act, 12), padH, dp(act, 12));
-            row.setMinimumHeight(dp(act, 52));
-
-            TextView tv = new TextView(act);
-            tv.setText(ModConfig.FEATURES[i][1]);
-            tv.setTextSize(15f);
-            tv.setTextColor(0xFF333333);
-            row.addView(tv, new LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-            Switch sw = new Switch(act);
-            sw.setChecked(checked[i]);
-            sw.setFocusable(false);
-            sw.setFocusableInTouchMode(false);
-            // 开关配色：酷狗蓝 / 灰
-            try {
-                sw.setThumbTintList(new ColorStateList(
-                        new int[][]{{android.R.attr.state_checked}, {}},
-                        new int[]{COLOR_BLUE, COLOR_THUMB_OFF}));
-                sw.setTrackTintList(new ColorStateList(
-                        new int[][]{{android.R.attr.state_checked}, {}},
-                        new int[]{COLOR_BLUE, COLOR_GRAY_TRACK}));
-            } catch (Throwable ignored) {
+            String k = ModConfig.FEATURES[i][0];
+            boolean in = false;
+            for (String[] g : GROUPS) {
+                for (int j = 1; j < g.length; j++) {
+                    if (g[j].equals(k)) {
+                        in = true;
+                        break;
+                    }
+                }
+                if (in) break;
             }
-            sw.setOnCheckedChangeListener((btn, isChecked) -> checked[idx] = isChecked);
-            row.addView(sw, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            if (!in) rest.add(k);
+        }
+        if (!rest.isEmpty()) {
+            String[] g = new String[rest.size() + 1];
+            g[0] = "其他";
+            for (int i = 0; i < rest.size(); i++) g[i + 1] = rest.get(i);
+            sections.add(g);
+        }
 
-            list.addView(row, new LinearLayout.LayoutParams(
+        for (String[] sec : sections) {
+            // 分类标题
+            TextView sh = new TextView(act);
+            sh.setText(sec[0]);
+            sh.setTextSize(13f);
+            sh.setTextColor(0xFF8A9099);
+            sh.setTypeface(Typeface.DEFAULT_BOLD);
+            sh.setPadding(dp(act, 22), dp(act, 16), dp(act, 22), dp(act, 7));
+            list.addView(sh, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-            View div = new View(act);
-            div.setBackgroundColor(0xFFF5F5F5);
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(act, 1)));
-            dlp.setMargins(padH, 0, padH, 0);
-            list.addView(div, dlp);
+            // 卡片
+            LinearLayout card = new LinearLayout(act);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(roundBg(0xFFFFFFFF, dp(act, 16)));
+            try {
+                card.setElevation(dp(act, 1));
+            } catch (Throwable ignored) {
+            }
+
+            boolean firstRow = true;
+            for (int j = 1; j < sec.length; j++) {
+                int idx = featureIndex(sec[j]);
+                if (idx < 0) continue;
+                if (!firstRow) {
+                    View line = new View(act);
+                    line.setBackgroundColor(0xFFF1F3F5);
+                    LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(act, 1)));
+                    llp.setMargins(dp(act, 18), 0, dp(act, 18), 0);
+                    card.addView(line, llp);
+                }
+                firstRow = false;
+
+                final int fi = idx;
+                LinearLayout row = new LinearLayout(act);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(act, 18), dp(act, 12), dp(act, 14), dp(act, 12));
+                row.setMinimumHeight(dp(act, 56));
+
+                LinearLayout col = new LinearLayout(act);
+                col.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                clp.rightMargin = dp(act, 10);
+                row.addView(col, clp);
+
+                TextView tv = new TextView(act);
+                tv.setText(ModConfig.FEATURES[idx][1]);
+                tv.setTextSize(15f);
+                tv.setTextColor(0xFF222222);
+                col.addView(tv, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+                String desc = ModConfig.FEATURES[idx].length > 2 ? ModConfig.FEATURES[idx][2] : null;
+                if (desc != null && !desc.isEmpty()) {
+                    TextView dv = new TextView(act);
+                    dv.setText(desc);
+                    dv.setTextSize(12f);
+                    dv.setTextColor(0xFF9AA0A6);
+                    dv.setPadding(0, dp(act, 2), 0, 0);
+                    col.addView(dv, new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                }
+
+                Switch sw = new Switch(act);
+                sw.setChecked(checked[fi]);
+                sw.setFocusable(false);
+                sw.setFocusableInTouchMode(false);
+                // 开关配色：酷狗蓝 / 灰
+                try {
+                    sw.setThumbTintList(new ColorStateList(
+                            new int[][]{{android.R.attr.state_checked}, {}},
+                            new int[]{COLOR_BLUE, COLOR_THUMB_OFF}));
+                    sw.setTrackTintList(new ColorStateList(
+                            new int[][]{{android.R.attr.state_checked}, {}},
+                            new int[]{COLOR_BLUE, COLOR_GRAY_TRACK}));
+                } catch (Throwable ignored) {
+                }
+                sw.setOnCheckedChangeListener((btn, isChecked) -> checked[fi] = isChecked);
+                row.addView(sw, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+                card.addView(row, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            }
+
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            cardLp.setMargins(dp(act, 16), 0, dp(act, 16), 0);
+            list.addView(card, cardLp);
         }
 
         ScrollView sv = new ScrollView(act);
-        sv.setBackgroundColor(0xFFFFFFFF);
+        sv.setBackgroundColor(0xFFF4F6F8);
         sv.setFillViewport(true);
         sv.addView(list, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
