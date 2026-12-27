@@ -2,6 +2,20 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.19.0 — 2026-12-27
+
+- **全局液态玻璃风格**（新开关 `globalglass`「全局液态玻璃风格」，默认开；设置页「液态玻璃」分组）
+  - 新增 `GlobalGlass.java`：把 v1.18.5 设置页那套「渐变光斑底图 + LiquidGlass」铺到整个酷狗概念版
+    - ① 全局玻璃底图：内容根 `MainContainerLayout` 最底层（index 0）插 `GlassBackdrop`，并把整屏实色 / 图片背景的页面根清成透明（`music_top_bg_view` 0x7f0a2127 / `music_top_bg_view_for_yueku` 0x7f0a2128 / `music_content_layout` 0x7f0a2111 + 覆盖 ≥90% 宽 × ≥45% 高的带背景视图），全站透出玻璃渐变底图；宿主 `updateSkin()` 重设的背景每轮（4s）重清
+    - ② `HnVisualEffectLayout` 通用玻璃化：hook `onLayout`，宿主自己的每个毛玻璃容器（发现页搜索框 `kg_music_search_button_glass_layout`、听歌识曲 `kg_music_hunter_button_glass_layout`、播放页顶栏按钮、二楼返回条…）在 index 0 插 `LiquidGlass`（圆角 = min(45dp, 短边/2)；底栏 `fm1` 跳过，归 FloatingTabBar 管）
+    - ③ 面板玻璃：hook `AdditionalLayout` 四个 setter（`setPlayingBarRoot` 迷你播放条 / `setQueuePanelRoot` 播放队列 / `setSharePlayingBarRoot` 分享条 / `setKtvMiniBarRoot` KTV 条），proceed 后给面板套 `LiquidGlass`（条状=胶囊圆角，大面板=只圆上两角，全屏面板=直角）；采样源优先用内容根（浮层上看得到真实页面内容）
+    - ④ 底栏胶囊玻璃仍走 FloatingTabBar（v1.18.3），不动；`GlassBar` 驱动改成两个开关任一开启就装，tick 里同时驱动 FloatingTabBar 与 GlobalGlass
+  - `GlassBackdrop` 加深色模式配色（深蓝黑渐变 + 低饱和光斑），设置页玻璃底图跟着适配
+  - 玻璃参数沿用底栏同源的一套：8dp 折射带 / -14dp 折射 / 8dp 模糊 / 0.35 色散 / 0.12 对比 / 0.10 白点 / 1.15 彩度 / 16ms 重录节流；浅色 tint 0.10、深色 0.22
+  - 关掉开关 → `GlobalGlass.restore()` 移除底图与所有玻璃、还原被清掉的背景
+  - 日志仍落 `/storage/emulated/0/Download/KuGouGlass.log`
+  - versionCode 54
+
 ## v1.18.6 — 2026-12-27
 
 - **过签（SignatureBypass）加开关**

@@ -67,7 +67,14 @@ public class MainHook extends XposedModule {
         install("VipPageTrim", cl, ModConfig.KEY_VIP_PAGE, () -> VipPageTrim.install(this, cl));
         install("NoUpdate", cl, ModConfig.KEY_NO_UPDATE, () -> NoUpdate.install(this, cl));
         install("Id3TagWriter", cl, ModConfig.KEY_ID3, () -> Id3TagWriter.install(this, cl));
-        install("GlassBar", cl, ModConfig.KEY_FLOATING_BAR, () -> GlassBar.install(this, cl));
+        install("GlassBar", cl, null, () -> {
+            // 悬浮底栏 / 全局液态玻璃 任一开启 → 都要装 Activity.onResume 驱动
+            if (ModConfig.isEnabled(ModConfig.KEY_FLOATING_BAR)
+                    || ModConfig.isEnabled(ModConfig.KEY_GLOBAL_GLASS)) {
+                GlassBar.install(this, cl);
+            }
+        });
+        install("GlobalGlass", cl, ModConfig.KEY_GLOBAL_GLASS, () -> GlobalGlass.install(this, cl));
     }
 
     /**

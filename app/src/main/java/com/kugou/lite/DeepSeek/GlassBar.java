@@ -14,14 +14,13 @@ import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
 /**
- * 液态玻璃悬浮底栏（5.3.4 适配）驱动。
+ * 玻璃驱动（v1.18.3 悬浮底栏 / v1.19.0 全局液态玻璃共用）。
  *
  * KuGouLiteModule 原本没有 UiCleaner 扫描循环，这里补一个最小驱动：
  * - hook Activity.onResume 记下当前 Activity；
- * - 主线程 Handler 每 500ms 轮询：未改造 → FloatingTabBar.ensure(activity, decor)；
- *   已改造 → 每 4s FloatingTabBar.verify()（自愈）；开关关闭 → restore()。
- * 具体改造（fm2 底板内缩 16dp、62dp 半高胶囊、隐藏 fm1/fm3 实心底、LiquidGlass 挂 fm2、
- * 显隐目标 fx4）都在 FloatingTabBar.applyTo534 里，与 KuGouLitePlus-bldf1 v1.3.14 同款。
+ * - 主线程 Handler 每 500ms 轮询：未改造 → FloatingTabBar.ensure / GlobalGlass.ensure；
+ *   已就绪 → 4s 一次 verify（自愈）；开关关闭 → restore()。
+ * 具体改造都在 FloatingTabBar（底栏胶囊）与 GlobalGlass（全局底图 / 顶栏 / 面板）里。
  */
 public final class GlassBar {
 
@@ -75,15 +74,23 @@ public final class GlassBar {
             if (act != null && !act.isFinishing() && !act.isDestroyed()) {
                 View decor = act.getWindow().getDecorView();
                 long now = SystemClock.uptimeMillis();
-                boolean applied = FloatingTabBar.INSTANCE.isApplied();
-                long gap = applied ? 4000L : 500L;
+                boolean fbApplied = FloatingTabBar.INSTANCE.isApplied();
+                boolean ggApplied = GlobalGlass.isApplied();
+                long gap = (fbApplied || ggApplied) ? 4000L : 500L;
                 if (now - lastTick >= gap) {
                     lastTick = now;
+                    // 底栏胶囊
                     if (ModConfig.isEnabled(ModConfig.KEY_FLOATING_BAR)) {
-                        if (applied) FloatingTabBar.INSTANCE.verify();
+                        if (fbApplied) FloatingTabBar.INSTANCE.verify();
                         else FloatingTabBar.INSTANCE.ensure(act, decor);
-                    } else if (applied) {
+                    } else if (fbApplied) {
                         FloatingTabBar.INSTANCE.restore();
+                    }
+                    // 全局液态玻璃（底图 + 顶栏 / 搜索框 / 面板）
+                    if (ModConfig.isEnabled(ModConfig.KEY_GLOBAL_GLASS)) {
+                        GlobalGlass.ensure(act, decor);
+                    } else if (ggApplied) {
+                        GlobalGlass.restore();
                     }
                 }
             }
