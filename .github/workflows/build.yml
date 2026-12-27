@@ -15,3 +15,6 @@ jobs:
     with:
       project_type: android
       workdir: .
+      # 仓库 gradle.properties 里的 aapt2 覆盖指向本机 aarch64 的 /opt/android-sdk/...，
+      # GitHub runner 的 SDK 在 $ANDROID_SDK_ROOT（/home/runner/android-sdk），用 -P 覆盖回来
+      build_cmd: ./gradlew assembleRelease --no-daemon --stacktrace -Pandroid.aapt2FromMavenOverride=$ANDROID_SDK_ROOT/build-tools/37.0.0/aapt2
