@@ -2,6 +2,20 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.18.5 — 2026-12-27
+
+- **功能开关页面液态玻璃**
+  - 新增 `GlassBackdrop.java`：页面底图（浅色斜向渐变 + 4 团柔光斑：蓝/紫/青/暖橙），给玻璃当折射源
+  - 「酷狗概念版高级功能」全屏页面（`SettingsEntry.showPage`）改造：
+    - 页面根改成 `FrameLayout page`（tag `LiteModSettingsPage`）= `GlassBackdrop` 背景层 + 原 `LinearLayout` 前景层
+    - 分类卡片：`LiquidGlass`（圆角 16dp）包住原来的卡片内容（玻璃 = 卡片本身，内容当子视图）
+    - 顶部标题栏 / 底部「保存 · 保存并重启酷狗」：各套一条直角 `LiquidGlass`（高 52dp / 68dp）
+    - 玻璃参数沿用底栏那套：8dp 折射带 / -14dp 折射 / 4dp 模糊 / 0.35 色散 / 0.12 对比 / 0.10 白点 / 1.15 彩度 / 0.12 白染 / 16ms 重录节流
+    - 所有玻璃层都设了 `0xCCFFFFFF` 兜底底板：玻璃没起来（Android 13 以下 / shader 失败）时页面仍可读
+    - 跟 `liquidglass` 开关走：关掉 → 完全回到 v1.18.4 的白底卡片样式（不建 GlassBackdrop、不包 LiquidGlass）
+  - 新增 `SettingsEntry.newGlass()`：拼 `GlassConfig.Overrides` + `LiquidGlass.init(backdrop)` 的工厂方法
+  - versionCode 52
+
 ## v1.18.4 — 2026-12-27
 
 - **设置页排版重做（功能分类卡片）**

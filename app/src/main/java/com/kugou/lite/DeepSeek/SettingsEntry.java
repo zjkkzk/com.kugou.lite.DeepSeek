@@ -26,6 +26,9 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.List;
 
+import com.kugou.lite.DeepSeek.glass.GlassConfig;
+import com.kugou.lite.DeepSeek.glass.LiquidGlass;
+
 import io.github.libxposed.api.XposedModule;
 
 /**
@@ -359,17 +362,34 @@ public final class SettingsEntry {
         content.getLocationOnScreen(loc);
         int topPad = Math.max(0, sbh - loc[1]);
 
+        // v1.18.5：液态玻璃（跟「液态玻璃」开关 KEY_LIQUID_GLASS 走）
+        final boolean glassOn = GlassCfg.isLiquidGlass();
+        final float density = act.getResources().getDisplayMetrics().density;
+
+        // 最外层 page：玻璃开启时 = 背景层（GlassBackdrop）+ 前景层（root）；关闭时退化为原白底
+        final FrameLayout page = new FrameLayout(act);
+        page.setTag(PAGE_TAG);
+        final GlassBackdrop backdrop;
+        if (glassOn) {
+            backdrop = new GlassBackdrop(act);
+            page.addView(backdrop, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        } else {
+            backdrop = null;
+        }
+
         final LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFFFFFFFF);
-        root.setTag(PAGE_TAG);
+        root.setBackgroundColor(glassOn ? 0x00000000 : 0xFFFFFFFF);
         root.setPadding(0, topPad, 0, 0);
         root.setClickable(true);
         root.setFocusableInTouchMode(true);
+        page.addView(root, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         final Runnable close = () -> {
             try {
-                content.removeView(root);
+                content.removeView(page);
                 if (original != null && original.getParent() == null) {
                     content.addView(original, 0);
                 }
@@ -393,7 +413,7 @@ public final class SettingsEntry {
         LinearLayout topBar = new LinearLayout(act);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setBackgroundColor(0xFFFFFFFF);
+        topBar.setBackgroundColor(glassOn ? 0x00000000 : 0xFFFFFFFF);
         topBar.setPadding(dp(act, 4), 0, dp(act, 8), 0);
 
         // 返回按钮：酷狗设置页同款（TitleDelegate 的 comm_titlebar_back_selector → kg_common_title_back 60x60 白图标 + 黑色 tint）
@@ -444,8 +464,20 @@ public final class SettingsEntry {
         topBar.addView(saveTop, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        root.addView(topBar, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(act, 52)));
+        if (glassOn) {
+            FrameLayout topWrap = new FrameLayout(act);
+            LiquidGlass topGlass = newGlass(act, density, 0f, backdrop);
+            topGlass.setBackground(roundBg(0xCCFFFFFF, 0));
+            topWrap.addView(topGlass, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            topWrap.addView(topBar, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            root.addView(topWrap, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(act, 52)));
+        } else {
+            root.addView(topBar, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(act, 52)));
+        }
 
         View topDiv = new View(act);
         topDiv.setBackgroundColor(0xFFF0F0F0);
@@ -455,7 +487,7 @@ public final class SettingsEntry {
         // ---- 开关列表（v1.18.4：按分类分组 + 白底圆角卡片）----
         LinearLayout list = new LinearLayout(act);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setBackgroundColor(0xFFF4F6F8);
+        list.setBackgroundColor(glassOn ? 0x00000000 : 0xFFF4F6F8);
         list.setPadding(0, 0, 0, dp(act, 14));
 
         TextView hint = new TextView(act);
@@ -505,10 +537,12 @@ public final class SettingsEntry {
             // 卡片
             LinearLayout card = new LinearLayout(act);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackground(roundBg(0xFFFFFFFF, dp(act, 16)));
-            try {
-                card.setElevation(dp(act, 1));
-            } catch (Throwable ignored) {
+            if (!glassOn) {
+                card.setBackground(roundBg(0xFFFFFFFF, dp(act, 16)));
+                try {
+                    card.setElevation(dp(act, 1));
+                } catch (Throwable ignored) {
+                }
             }
 
             boolean firstRow = true;
@@ -582,11 +616,20 @@ public final class SettingsEntry {
             LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             cardLp.setMargins(dp(act, 16), 0, dp(act, 16), 0);
-            list.addView(card, cardLp);
+            if (glassOn) {
+                LiquidGlass cardGlass = newGlass(act, density, dp(act, 16), backdrop);
+                // 玻璃起不来（Android 13 以下 / shader 编译失败）时靠这层半透明白底兜住可读性
+                cardGlass.setBackground(roundBg(0xCCFFFFFF, dp(act, 16)));
+                cardGlass.addView(card, new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+                list.addView(cardGlass, cardLp);
+            } else {
+                list.addView(card, cardLp);
+            }
         }
 
         ScrollView sv = new ScrollView(act);
-        sv.setBackgroundColor(0xFFF4F6F8);
+        sv.setBackgroundColor(glassOn ? 0x00000000 : 0xFFF4F6F8);
         sv.setFillViewport(true);
         sv.addView(list, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
@@ -601,7 +644,7 @@ public final class SettingsEntry {
 
         LinearLayout bottom = new LinearLayout(act);
         bottom.setOrientation(LinearLayout.HORIZONTAL);
-        bottom.setBackgroundColor(0xFFFFFFFF);
+        bottom.setBackgroundColor(glassOn ? 0x00000000 : 0xFFFFFFFF);
         bottom.setPadding(dp(act, 16), dp(act, 10), dp(act, 16), dp(act, 14));
 
         TextView btnSave = new TextView(act);
@@ -626,8 +669,21 @@ public final class SettingsEntry {
         bottom.addView(btnSave, blp1);
         bottom.addView(btnReboot, new LinearLayout.LayoutParams(0, dp(act, 44), 1.6f));
 
-        root.addView(bottom, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        if (glassOn) {
+            FrameLayout botWrap = new FrameLayout(act);
+            LiquidGlass botGlass = newGlass(act, density, 0f, backdrop);
+            botGlass.setBackground(roundBg(0xCCFFFFFF, 0));
+            botWrap.addView(botGlass, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            botWrap.addView(bottom, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+            // 高 68dp = bottom 的 padding(10+14) + 按钮 44
+            root.addView(botWrap, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(act, 68)));
+        } else {
+            root.addView(bottom, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
 
         // 返回键：root 持有焦点时拦 BACK，恢复设置页原内容
         root.setOnKeyListener((v, keyCode, event) -> {
@@ -639,7 +695,7 @@ public final class SettingsEntry {
         });
 
         if (original != null) content.removeView(original);
-        content.addView(root, new FrameLayout.LayoutParams(
+        content.addView(page, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.requestFocus();
         log("page: opened n=" + n + " topPad=" + topPad);
@@ -669,6 +725,34 @@ public final class SettingsEntry {
         } catch (Throwable ignored) {
         }
         return 0;
+    }
+
+    /**
+     * 建一块液态玻璃（v1.18.5）。
+     * 参数沿用 FloatingTabBar 的 GLASS_* 常量（8dp 折射带 / -14dp 折射 / 4dp 模糊 / 0.35 色散 / 1.15 彩度），
+     * 圆角按调用方给（卡片 16dp；顶栏 / 底栏整条 = 0）。
+     *
+     * @param radiusPx 圆角半径（px），0 = 直角条
+     * @param backdrop 玻璃背后要录的「内容根」（页面底的 GlassBackdrop）
+     */
+    private static LiquidGlass newGlass(Context ctx, float density, float radiusPx, ViewGroup backdrop) {
+        GlassConfig cfg = new GlassConfig();
+        GlassConfig.Overrides o = new GlassConfig.Overrides();
+        o.cornerRadius(radiusPx);
+        o.refractionHeight(8f * density);
+        o.refractionOffset(-14f * density);
+        o.blurRadius(4f * density);
+        o.dispersion(0.35f);
+        o.contrast(0.12f);
+        o.whitePoint(0.10f);
+        o.chromaMultiplier(1.15f);
+        o.tintAlpha(0.12f);
+        o.tintColor(1f, 1f, 1f);
+        o.recordIntervalMs(16L);
+        cfg.configure(o);
+        LiquidGlass g = new LiquidGlass(ctx, cfg);
+        g.init(backdrop);
+        return g;
     }
 
     private static GradientDrawable roundBg(int color, int radiusPx) {

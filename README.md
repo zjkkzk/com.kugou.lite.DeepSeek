@@ -20,7 +20,7 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugou.lite.DeepSeek` · 入口：`com.kugou.lite.DeepSeek.MainHook` · Java + 少量 Kotlin（玻璃包，AGP 内置 Kotlin）
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.18.4**（versionCode 51）
+- 当前版本：**v1.18.5**（versionCode 52）
 - 设置页入口：**酷狗设置 → 隐私设置下方「酷狗概念版高级功能」** → 全屏页面 21 项功能开关（保存后重启酷狗生效）
 - 固定签名：仓库内置 `com.kugou.lite.DeepSeek.p12` + `keystore.properties`（CN=com.kugou.lite.DeepSeek，V2）
 
@@ -57,7 +57,7 @@
 | 下载 | 歌词嵌入音频标签（FLAC `LYRICS` / MP3 `USLT`） | `Id3TagWriter.java` | v1.14.0 |
 | 下载 | 异步移动分支也搬 `.lrc`（hook `job.i.L1`） | `Id3TagWriter.java` | v1.15.0 |
 | 下载 | 目标路径队列 + 后台等文件就位搬 `.lrc`/嵌歌词（不依赖移动回调） | `Id3TagWriter.java` | v1.16.0 |
-| 设置页 | 「酷狗概念版高级功能」入口 + 21 项功能开关（全屏页面，v1.18.0 起） | `SettingsEntry.java` / `ModConfig.java` | v1.17.0 |
+| 设置页 | 「酷狗概念版高级功能」入口 + 功能开关全屏页面（v1.18.5 起液态玻璃：GlassBackdrop 底图 + 玻璃卡片/顶栏/底栏） | `SettingsEntry.java` / `GlassBackdrop.java` / `ModConfig.java` | v1.17.0 |
 
 ## 下载与安装
 
