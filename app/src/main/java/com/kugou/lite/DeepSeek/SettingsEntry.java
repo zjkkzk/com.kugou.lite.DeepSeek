@@ -304,8 +304,8 @@ public final class SettingsEntry {
                     ModConfig.KEY_SECOND_FLOOR, ModConfig.KEY_FREE_TAB, ModConfig.KEY_FLOAT_PLUS,
                     ModConfig.KEY_NO_CARDS, ModConfig.KEY_SEARCH_BANNER},
             {"底栏", ModConfig.KEY_FLOATING_BAR, ModConfig.KEY_LIQUID_GLASS},
-            {"系统 · 分享", ModConfig.KEY_SPEEDUP, ModConfig.KEY_NO_UPDATE, ModConfig.KEY_WX_SHARE,
-                    ModConfig.KEY_SHARE_TRIM},
+            {"系统 · 分享", ModConfig.KEY_SIGNATURE, ModConfig.KEY_SPEEDUP, ModConfig.KEY_NO_UPDATE,
+                    ModConfig.KEY_WX_SHARE, ModConfig.KEY_SHARE_TRIM},
     };
 
     private static int featureIndex(String key) {

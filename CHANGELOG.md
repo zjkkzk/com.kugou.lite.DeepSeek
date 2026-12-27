@@ -2,6 +2,17 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.18.6 — 2026-12-27
+
+- **过签（SignatureBypass）加开关**
+  - `ModConfig.KEY_SIGNATURE = "sigbypass"`，`FEATURES` 首位加一行：
+    「过签（签名伪装 + 校验绕过）」/「签名伪装 + DetectUtils / cmic / libj 校验兜底」
+  - `MainHook`：`install("SignatureBypass", cl, ModConfig.KEY_SIGNATURE, ...)`（原来 key=null 常开）
+  - 设置页分组：放进「系统 · 分享」组首位
+  - 默认仍是开（`litemod_switches.conf` 里没写该 key → `isEnabled` 返回 true），关掉即不装过签
+  - 设置页入口本身仍常显（挂在 `SettingsTrim` 的 hook 里，不受 `settingstrim` 开关影响）
+  - versionCode 53
+
 ## v1.18.5 — 2026-12-27
 
 - **功能开关页面液态玻璃**

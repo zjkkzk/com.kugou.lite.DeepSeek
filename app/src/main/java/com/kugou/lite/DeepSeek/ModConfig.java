@@ -27,6 +27,7 @@ public final class ModConfig {
     private static final String PKG = "com.kugou.android.lite";
 
     // ---- 功能 key（与 MainHook 的 install 一一对应）----
+    public static final String KEY_SIGNATURE    = "sigbypass";
     public static final String KEY_AD_BLOCK     = "adblock";
     public static final String KEY_VIP_AUTO     = "vipauto";
     public static final String KEY_DOWNLOAD     = "download";
@@ -53,6 +54,7 @@ public final class ModConfig {
 
     /** {key, 显示名, 说明} —— 设置页列表顺序（v1.18.4 起带第三列副标题） */
     public static final String[][] FEATURES = {
+            {KEY_SIGNATURE,    "过签（签名伪装 + 校验绕过）", "签名伪装 + DetectUtils / cmic / libj 校验兜底"},
             {KEY_AD_BLOCK,     "去广告（广告规则表）", "优量汇 / 穿山甲 / TME 广告 SDK 拦截"},
             {KEY_VIP_AUTO,     "自动领取会员（每日畅听 + 概念VIP）", "每日自动领畅听 VIP + 概念 VIP"},
             {KEY_DOWNLOAD,     "下载解密（强制解密 + 去密文后缀）", "强制 DECRYPT + 去掉 .kgm 等密文后缀"},

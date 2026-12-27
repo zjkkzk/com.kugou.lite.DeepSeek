@@ -11,8 +11,9 @@ import io.github.libxposed.api.XposedModuleInterface;
  * 作用域：com.kugou.android.lite（酷狗概念版 5.3.4，versionCode 11640）
  * 当前功能：过签（签名伪装 + 校验绕过）+ 各功能按 ModConfig 开关安装
  *
- * v1.17.0：除 SignatureBypass（过签，必须常开）和 SettingsEntry（设置页模块入口，常显）外，
+ * v1.17.0：除 SettingsEntry（设置页模块入口，常显，挂在 SettingsTrim 里）外，
  * 其余功能均在 onPackageLoaded 时读 litemod_switches.conf，开关关闭的直接不 install。
+ * v1.18.6：过签（SignatureBypass）也加了开关 KEY_SIGNATURE（默认开；关掉 = 不装过签，重签包会闪退）。
  */
 public class MainHook extends XposedModule {
 
@@ -42,8 +43,8 @@ public class MainHook extends XposedModule {
         for (String[] f : ModConfig.FEATURES) if (!ModConfig.isEnabled(f[0])) off++;
         log(Log.INFO, TAG, "config: disabled " + off + "/" + ModConfig.FEATURES.length);
 
-        // 过签：常开，无开关
-        install("SignatureBypass", cl, null, () -> SignatureBypass.install(this, cl));
+        // 过签（v1.18.6 起有开关，默认开）
+        install("SignatureBypass", cl, ModConfig.KEY_SIGNATURE, () -> SignatureBypass.install(this, cl));
 
         install("AdBlock", cl, ModConfig.KEY_AD_BLOCK, () -> AdBlock.install(this, cl));
         install("VipAutoClaim", cl, ModConfig.KEY_VIP_AUTO, () -> VipAutoClaim.install(this, cl));

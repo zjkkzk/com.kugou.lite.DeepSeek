@@ -20,8 +20,8 @@
 - 目标应用：`com.kugou.android.lite`（酷狗概念版）**5.3.4 / versionCode 11640**
 - 模块包名：`com.kugou.lite.DeepSeek` · 入口：`com.kugou.lite.DeepSeek.MainHook` · Java + 少量 Kotlin（玻璃包，AGP 内置 Kotlin）
 - 框架：LSPosed / libxposed **API 102**（`io.github.libxposed:api:102.0.0`）
-- 当前版本：**v1.18.5**（versionCode 52）
-- 设置页入口：**酷狗设置 → 隐私设置下方「酷狗概念版高级功能」** → 全屏页面 21 项功能开关（保存后重启酷狗生效）
+- 当前版本：**v1.18.6**（versionCode 53）
+- 设置页入口：**酷狗设置 → 隐私设置下方「酷狗概念版高级功能」** → 全屏页面 24 项功能开关（保存后重启酷狗生效）
 - 固定签名：仓库内置 `com.kugou.lite.DeepSeek.p12` + `keystore.properties`（CN=com.kugou.lite.DeepSeek，V2）
 
 ## 功能一览
@@ -71,9 +71,9 @@
 ### 功能开关（v1.17.0）
 
 - 入口：酷狗 **设置页 → 隐私设置下方 → 「酷狗概念版高级功能」**（`SettingsEntry` 反射注入宿主 Preference）；
-- 点击弹出勾选列表：21 项功能逐项开关，`保存` / `保存并重启酷狗`（kill 当前进程，重开即生效）；
+- 点击弹出勾选列表：24 项功能逐项开关，`保存` / `保存并重启酷狗`（kill 当前进程，重开即生效）；
 - 存储：宿主私有 `files/litemod_switches.conf`（`key=true|false`）；文件不存在时默认全开；
-- 过签（`SignatureBypass`）与设置页入口本身不受开关控制，始终生效；
+- 过签（`SignatureBypass`，key `sigbypass`，v1.18.6 起有开关、默认开）与设置页入口本身不受开关控制（入口挂在 SettingsTrim 里常装）；
 - 关掉的功能在 `onPackageLoaded` 时直接不 `install`（log 记 `xxx disabled by ModConfig, skip`）。
 
 ---
