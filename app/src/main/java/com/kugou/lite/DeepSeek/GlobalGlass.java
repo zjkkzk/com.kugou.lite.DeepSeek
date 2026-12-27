@@ -70,7 +70,7 @@ public final class GlobalGlass {
     private static final int ID_MUSIC_TOP_BG_YUEKU = 0x7f0a2128;  // music_top_bg_view_for_yueku（发现页全屏底）
     private static final int ID_MUSIC_CONTENT = 0x7f0a2111;       // music_content_layout（发现 / 我的 页面根）
     private static final int ID_MINE_TITLE_BAR = 0x7f0a07ca;      // common_mine_title_layout（我的页顶栏）
-    private static final int ID_NAV_FM1 = 0x7f0a21e7;             // 底栏 HnVisualEffectLayout（FloatingTabBar 已接管）
+    private static final int ID_NAV_FM1 = 0x7f0a21fa;             // 底栏 HnVisualEffectLayout（FloatingTabBar 已接管）
 
     /** 遍历上限：防大树爆栈/掉帧 */
     private static final int WALK_MAX_NODES = 900;
