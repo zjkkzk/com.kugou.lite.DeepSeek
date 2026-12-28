@@ -2,6 +2,35 @@
 
 > 酷狗概念版 5.3.4 / versionCode 11640 · 模块 `com.kugou.lite.DeepSeek`
 
+## v1.20.0 — 2026-12-28
+
+- **冷启动优化：初始化分相（同步 + 后台延迟）**
+  - `MainHook.onPackageLoaded` 不再同步装全部功能：只留启动链必需的 6 项 ——
+    `SignatureBypass` / `AdBlock` / `VipAutoClaim` / `SpeedUp` / `GuideKill` / `GlassBar`（+ 新增的 `DexKitPreload` 探针）
+  - 其余 18 项（DownloadDecrypt / AiUnlock / MineDynamicTab / SettingsTrim / MineTrim / NoFreeEntry / NoSecondFloor / NoFreeListenTab / NoFloatingPlus / NoCards / SearchBannerTrim / WxShareBridge / ShareTrim / EqUnlock / VipPageTrim / NoUpdate / Id3TagWriter / GlobalGlass）移进新文件 `DeferredInit.java`：
+    - hook `Application.onCreate`（PROTECTIVE）当「应用主路径已开始」信号；
+    - 后台线程 `kgmod-deferred-init`（NORM-1，daemon）等信号（最多 1.5s 超时兜底）后逐个 install；
+    - 每项打 `deferred <name> installed in N ms`（≥3ms 才打），同步相位也记耗时（≥5ms 才打）→ 一眼看出哪个拖慢启动
+  - `Application.onCreate` hook 不到也有超时兜底，不影响既有行为
+- **接入统一 DexKit 预加载（新文件 `DexKitPreload.java`，新开关 `dexkitpreload`，默认开）**
+  - 依赖 `org.luckypray:dexkit:2.0.6`（aar 带 libdexkit.so；abiFilters 只留 arm64-v8a / armeabi-v7a）
+  - `MainHook` 同步相位只挂 `Activity.onResume` 探针（轻量，不碰 DexKit）：
+    - 缓存有效（`files/litemod_dexkit_cache.conf` 的 `host=11640` + `module=1.20.0` 都对上）→ 直接跳过，不弹窗不跑 DexKit
+    - 无效（首次启动 / 宿主或模块版本变了）→ 弹「DexKit 预加载」进度弹窗（纯代码搭的 Dialog：标题 + 进度条 + 当前步骤），后台线程 `kgmod-dexkit-preload` 跑统一匹配表：
+
+      | key | DexKit matcher（字符串特征） | 命中类 |
+      |---|---|---|
+      | `splash` | `usingStrings("start MediaActivity ....")` | `com.kugou.android.app.splash.SplashActivity` |
+      | `media` | `usingStrings("handlePlayTimingColdStart openPlayerPage: ")` | `com.kugou.android.app.MediaActivity` |
+      | `setting.fragment` | `usingStrings("CATEGORY_KEY_9")` | `com.kugou.android.setting.activity.SettingFragment` |
+
+    - 每项推进一次进度（10% → 95%）→ 写缓存（host / module / status / 每项类名）→ 弹「匹配完成，正在重启酷狗…」→ 0.7s 后 `startActivity(launcher)` + `killProcess(myPid)` **重启宿主**
+    - 失败 → 写 `status=fail` 缓存（同版本不再重复弹窗），2.6s 后关弹窗，不影响既有功能
+  - native 加载顺序：`System.loadLibrary("dexkit")` → 模块 `nativeLibraryDir/libdexkit.so` → 从模块 APK 解压 `lib/<abi>/libdexkit.so` 到宿主 `files/litemod_dexkit/` 再 `System.load`
+  - 统一读取入口 `DexKitPreload.cls(key, fallback)`：`SplashActivity`（SpeedUp）/ `MediaActivity`（GuideKill）/ `SettingFragment`（SettingsTrim、SettingsEntry）三处 `Class.forName` 改走它 —— 缓存命中用匹配值，没命中退回硬编码默认值（首次启动照样能跑）
+  - 设置页「系统 · 分享」组末位新增开关：`dexkitpreload`「DexKit 预加载（首次匹配后自动重启）」
+  - versionCode 55
+
 ## v1.19.0 — 2026-12-27
 
 - **全局液态玻璃风格**（新开关 `globalglass`「全局液态玻璃风格」，默认开；设置页「液态玻璃」分组）

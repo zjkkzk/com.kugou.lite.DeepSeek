@@ -52,6 +52,7 @@ public final class ModConfig {
     public static final String KEY_FLOATING_BAR = "floatingbar";
     public static final String KEY_LIQUID_GLASS = "liquidglass";
     public static final String KEY_GLOBAL_GLASS = "globalglass";
+    public static final String KEY_DEXKIT       = "dexkitpreload";
 
     /** {key, 显示名, 说明} —— 设置页列表顺序（v1.18.4 起带第三列副标题） */
     public static final String[][] FEATURES = {
@@ -80,6 +81,7 @@ public final class ModConfig {
             {KEY_FLOATING_BAR, "液态玻璃悬浮底栏（胶囊）", "贴底胶囊 + 液态折射（Android 13+）"},
             {KEY_LIQUID_GLASS, "悬浮底栏：液态玻璃（关=实色圆角兜底）", "关：实色圆角兜底；开：实时折射玻璃"},
             {KEY_GLOBAL_GLASS, "全局液态玻璃风格", "玻璃底图 + 搜索框 / 听歌识曲 / 播放条 / 面板 全站玻璃化"},
+            {KEY_DEXKIT,       "DexKit 预加载（首次匹配后自动重启）", "首次启动进度弹窗 → DexKit 匹配类名 → 写缓存 → 重启宿主"},
     };
 
     private static final Map<String, Boolean> sMap = new LinkedHashMap<>();

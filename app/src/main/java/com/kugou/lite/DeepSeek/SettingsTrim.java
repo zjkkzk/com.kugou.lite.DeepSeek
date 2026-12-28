@@ -59,7 +59,8 @@ public final class SettingsTrim {
         REMOVE.add("ST_THIRD_SDK_LIST");
     }
 
-    private static final String CLS_SETTING = "com.kugou.android.setting.activity.SettingFragment";
+    private static final String CLS_SETTING = DexKitPreload.cls(
+            "setting.fragment", "com.kugou.android.setting.activity.SettingFragment");
     private static final String CLS_PREF_FRAGMENT = "com.kugou.framework.setting.preference.PreferenceFragment";
     private static final String CLS_GROUP = "com.kugou.framework.setting.preference.PreferenceGroup";
 

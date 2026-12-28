@@ -18,8 +18,13 @@ android {
         applicationId = "com.kugou.lite.DeepSeek"
         minSdk = 26
         targetSdk = 35
-        versionCode = 54
-        versionName = "1.19.0"
+        versionCode = 55
+        versionName = "1.20.0"
+
+        // DexKit 只带手机两种 ABI（arm64-v8a / armeabi-v7a），省掉 x86 的 ~600KB so
+        ndk {
+            abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a"))
+        }
     }
 
     signingConfigs {
@@ -53,4 +58,6 @@ android {
 dependencies {
     // libxposed Modern API 102（compileOnly，运行时由框架提供）
     compileOnly("io.github.libxposed:api:102.0.0")
+    // DexKit 2.0.6（v1.20.0 统一 DexKit 预加载用；含 libdexkit.so，匹配完写缓存后重启宿主）
+    implementation("org.luckypray:dexkit:2.0.6")
 }

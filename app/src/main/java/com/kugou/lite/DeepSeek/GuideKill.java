@@ -25,7 +25,8 @@ public final class GuideKill {
         sXposed = xposed;
         int n = 0;
         try {
-            Class<?> cls = Class.forName("com.kugou.android.app.MediaActivity", false, cl);
+            Class<?> cls = Class.forName(
+                    DexKitPreload.cls("media", "com.kugou.android.app.MediaActivity"), false, cl);
             Method m = cls.getDeclaredMethod("showGuideActivity", boolean.class);
             xposed.hook(m)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)

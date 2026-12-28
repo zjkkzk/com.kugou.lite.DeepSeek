@@ -1,5 +1,6 @@
 package com.kugou.lite.DeepSeek;
 
+import android.os.SystemClock;
 import android.util.Log;
 
 import io.github.libxposed.api.XposedModule;
@@ -14,6 +15,12 @@ import io.github.libxposed.api.XposedModuleInterface;
  * v1.17.0：除 SettingsEntry（设置页模块入口，常显，挂在 SettingsTrim 里）外，
  * 其余功能均在 onPackageLoaded 时读 litemod_switches.conf，开关关闭的直接不 install。
  * v1.18.6：过签（SignatureBypass）也加了开关 KEY_SIGNATURE（默认开；关掉 = 不装过签，重签包会闪退）。
+ * v1.20.0：
+ *   ① 冷启动优化 —— onPackageLoaded 只同步装「启动链必须最先到位」的几个（过签 / 去广告 /
+ *      自动领取 / 启动加速 / 去引导 / 玻璃驱动 / DexKit 探针），其余 18 个功能交给
+ *      {@link DeferredInit}：等 Application.onCreate 之后在后台线程逐个 install，不堵主线程。
+ *   ② 接入统一 DexKit 预加载 —— {@link DexKitPreload}：首次启动（或宿主版本变化）弹进度弹窗，
+ *      后台跑 DexKit 类名匹配 → 写缓存 → 重启宿主；之后启动直接读缓存。
  */
 public class MainHook extends XposedModule {
 
@@ -36,45 +43,40 @@ public class MainHook extends XposedModule {
         if (installed) return;
         installed = true;
 
-        ClassLoader cl = param.getDefaultClassLoader();
+        final long t0 = SystemClock.elapsedRealtime();
+        final ClassLoader cl = param.getDefaultClassLoader();
         ModConfig.attach(this);
         ModConfig.load();
         int off = 0;
         for (String[] f : ModConfig.FEATURES) if (!ModConfig.isEnabled(f[0])) off++;
         log(Log.INFO, TAG, "config: disabled " + off + "/" + ModConfig.FEATURES.length);
 
+        // ---- 同步阶段（v1.20.0 冷启动优化）：只装启动链上必须最先到位的 hook ----
         // 过签（v1.18.6 起有开关，默认开）
         install("SignatureBypass", cl, ModConfig.KEY_SIGNATURE, () -> SignatureBypass.install(this, cl));
-
+        // 广告 SDK 的 init 在 Application.onCreate 里调 → 必须同步
         install("AdBlock", cl, ModConfig.KEY_AD_BLOCK, () -> AdBlock.install(this, cl));
+        // hook Application.onCreate 领会员 → 必须同步
         install("VipAutoClaim", cl, ModConfig.KEY_VIP_AUTO, () -> VipAutoClaim.install(this, cl));
-        install("DownloadDecrypt", cl, ModConfig.KEY_DOWNLOAD, () -> DownloadDecrypt.install(this, cl));
-        install("AiUnlock", cl, ModConfig.KEY_AI, () -> AiUnlock.install(this, cl));
-        install("MineDynamicTab", cl, ModConfig.KEY_MINE_DYNAMIC, () -> MineDynamicTab.install(this, cl));
+        // 启动页 / 500ms 延迟 / 启动广告配置 → 必须同步
         install("SpeedUp", cl, ModConfig.KEY_SPEEDUP, () -> SpeedUp.install(this, cl));
+        // 主界面首次引导 → MediaActivity 很快创建，同步装
         install("GuideKill", cl, ModConfig.KEY_GUIDE, () -> GuideKill.install(this, cl));
-        install("SettingsTrim", cl, null, () -> SettingsTrim.install(this, cl, ModConfig.isEnabled(ModConfig.KEY_SETTING_TRIM)));
-        install("MineTrim", cl, ModConfig.KEY_MINE_TRIM, () -> MineTrim.install(this, cl));
-        install("NoFreeEntry", cl, ModConfig.KEY_NO_FREE, () -> NoFreeEntry.install(this, cl));
-        install("NoSecondFloor", cl, ModConfig.KEY_SECOND_FLOOR, () -> NoSecondFloor.install(this, cl));
-        install("NoFreeListenTab", cl, ModConfig.KEY_FREE_TAB, () -> NoFreeListenTab.install(this, cl));
-        install("NoFloatingPlus", cl, ModConfig.KEY_FLOAT_PLUS, () -> NoFloatingPlus.install(this, cl));
-        install("NoCards", cl, ModConfig.KEY_NO_CARDS, () -> NoCards.install(this, cl));
-        install("SearchBannerTrim", cl, ModConfig.KEY_SEARCH_BANNER, () -> SearchBannerTrim.install(this, cl));
-        install("WxShareBridge", cl, ModConfig.KEY_WX_SHARE, () -> WxShareBridge.install(this, cl));
-        install("ShareTrim", cl, ModConfig.KEY_SHARE_TRIM, () -> ShareTrim.install(this, cl));
-        install("EqUnlock", cl, ModConfig.KEY_EQ, () -> EqUnlock.install(this, cl));
-        install("VipPageTrim", cl, ModConfig.KEY_VIP_PAGE, () -> VipPageTrim.install(this, cl));
-        install("NoUpdate", cl, ModConfig.KEY_NO_UPDATE, () -> NoUpdate.install(this, cl));
-        install("Id3TagWriter", cl, ModConfig.KEY_ID3, () -> Id3TagWriter.install(this, cl));
+        // 玻璃驱动：只挂 Activity.onResume（轻量钩子，真正工作在 handler tick 里）
         install("GlassBar", cl, null, () -> {
-            // 悬浮底栏 / 全局液态玻璃 任一开启 → 都要装 Activity.onResume 驱动
             if (ModConfig.isEnabled(ModConfig.KEY_FLOATING_BAR)
                     || ModConfig.isEnabled(ModConfig.KEY_GLOBAL_GLASS)) {
                 GlassBar.install(this, cl);
             }
         });
-        install("GlobalGlass", cl, ModConfig.KEY_GLOBAL_GLASS, () -> GlobalGlass.install(this, cl));
+        // DexKit 预加载：只挂 Activity.onResume 探针（缓存命中即跳过，不跑 DexKit）
+        install("DexKitPreload", cl, ModConfig.KEY_DEXKIT, () -> DexKitPreload.install(this, cl));
+
+        long syncMs = SystemClock.elapsedRealtime() - t0;
+        log(Log.INFO, TAG, "sync phase done in " + syncMs + " ms -> deferred phase on background thread");
+
+        // ---- 延迟阶段：其余 18 个功能在 Application.onCreate 之后的后台线程里装 ----
+        DeferredInit.schedule(this, cl);
     }
 
     /**
@@ -86,10 +88,13 @@ public class MainHook extends XposedModule {
             log(Log.INFO, TAG, name + " disabled by ModConfig, skip");
             return;
         }
+        long t = SystemClock.elapsedRealtime();
         try {
             action.run();
-        } catch (Throwable t) {
-            log(Log.ERROR, TAG, name + " install failed", t);
+        } catch (Throwable t2) {
+            log(Log.ERROR, TAG, name + " install failed", t2);
         }
+        long cost = SystemClock.elapsedRealtime() - t;
+        if (cost >= 5) log(Log.INFO, TAG, name + " installed in " + cost + " ms");
     }
 }

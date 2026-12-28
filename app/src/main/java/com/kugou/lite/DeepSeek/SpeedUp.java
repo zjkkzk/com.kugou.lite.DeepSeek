@@ -33,7 +33,8 @@ public final class SpeedUp {
 
         // 1) 启动页直落 MediaActivity
         try {
-            Class<?> cls = Class.forName("com.kugou.android.app.splash.SplashActivity", false, cl);
+            Class<?> cls = Class.forName(
+                    DexKitPreload.cls("splash", "com.kugou.android.app.splash.SplashActivity"), false, cl);
             Method m = cls.getDeclaredMethod("checkInterceptInitialize");
             xposed.hook(m)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)

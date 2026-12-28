@@ -56,7 +56,8 @@ public final class SettingsEntry {
     /** 插入锚点：设置页「隐私设置」条目的 key（5.3.4 t.xml 0x7f100eef） */
     private static final String KEY_PRIVACY = "PRIVACY_SETTING";
 
-    private static final String CLS_SETTING = "com.kugou.android.setting.activity.SettingFragment";
+    private static final String CLS_SETTING = DexKitPreload.cls(
+            "setting.fragment", "com.kugou.android.setting.activity.SettingFragment");
     private static final String CLS_PREF = "com.kugou.framework.setting.preference.Preference";
     private static final String CLS_LISTENER = "com.kugou.framework.setting.preference.Preference$OnPreferenceClickListener";
 
@@ -305,7 +306,7 @@ public final class SettingsEntry {
                     ModConfig.KEY_NO_CARDS, ModConfig.KEY_SEARCH_BANNER},
             {"液态玻璃", ModConfig.KEY_FLOATING_BAR, ModConfig.KEY_LIQUID_GLASS, ModConfig.KEY_GLOBAL_GLASS},
             {"系统 · 分享", ModConfig.KEY_SIGNATURE, ModConfig.KEY_SPEEDUP, ModConfig.KEY_NO_UPDATE,
-                    ModConfig.KEY_WX_SHARE, ModConfig.KEY_SHARE_TRIM},
+                    ModConfig.KEY_WX_SHARE, ModConfig.KEY_SHARE_TRIM, ModConfig.KEY_DEXKIT},
     };
 
     private static int featureIndex(String key) {
